@@ -1,5 +1,5 @@
-<div id="search-modal" class="search-modal" aria-modal="true" role="dialog"
-     aria-label="Search" hidden data-testid="search-modal">
+<dialog id="search-modal" class="search-modal" aria-label="Search"
+        closedby="any" data-testid="search-modal">
   <div class="search-backdrop" id="search-backdrop"></div>
   <div class="search-panel" data-testid="search-panel">
     <div class="search-header">
@@ -24,32 +24,22 @@
       </button>
     </div>
     <div id="search-results" class="search-results" role="listbox"
-         aria-label="Search results" data-testid="search-results">
-      <div id="search-recent" class="search-recent" data-testid="search-recent">
-        <p class="search-recent-title" data-testid="search-recent-title">Recent posts</p>
-        {{- $recent := where site.RegularPages "Type" "in" site.Params.mainSections | first 5 }}
-        {{- range $recent }}
-        <a class="search-result-item" href="{{ .RelPermalink }}" role="option"
-           aria-selected="false" data-testid="search-result">
-          <div class="search-result-title">{{ .Title }}</div>
-          <div class="search-result-meta">
-            <span class="search-result-date">{{ .Date.Format "02 Jan 2006" }}</span>
-            {{- with .Params.tags }}
-            <span class="search-result-tags">
-              {{- range . | first 4 }}
-              <span class="search-tag">{{ . }}</span>
-              {{- end }}
-            </span>
-            {{- end }}
-          </div>
-        </a>
-        {{- end }}
-      </div>
-    </div>
+         aria-label="Search results" data-testid="search-results"></div>
+    {{- $recent := where site.RegularPages "Type" "in" site.Params.mainSections | first 5 }}
+    {{- $recentItems := slice }}
+    {{- range $recent }}
+      {{- $tags := .Params.tags | default slice }}
+      {{- $recentItems = $recentItems | append (dict
+        "title" .Title
+        "url" .RelPermalink
+        "date" (.Date.Format "02 Jan 2006")
+        "tags" ($tags | first 4)) }}
+    {{- end }}
+    <script type="application/json" id="search-recent-data">{{ $recentItems | jsonify | safeJS }}</script>
     <div class="search-footer" aria-hidden="true">
       <span class="search-key"><kbd>↑↓</kbd> navigate</span>
       <span class="search-key"><kbd>↵</kbd> open</span>
       <span class="search-key"><kbd>Esc</kbd> close</span>
     </div>
   </div>
-</div>
+</dialog>

@@ -310,19 +310,31 @@ third theme — the only variable is `data-theme` on `<html>`.
 - The header toggle button (or the `t` key) flips the state and pins that choice
   for the session, overriding the system until the session ends.
 
-Colors are CSS custom properties in `assets/css/index.css`, in two blocks:
+Palette values live in `data/color-schemes.yaml` in six blocks: `light`,
+`dark`, `syntax-light`, `syntax-dark`, `mermaid-light`, and `mermaid-dark`.
 
-```css
-:root { --bg-color: #ffffff; --text-color: #020c13; --link-color: #ff552a; /* ... */ }
-[data-theme="dark"] { --bg-color: #2e3440; --text-color: #e6e6e6; --link-color: #88c0d0; /* ... */ }
+```yaml
+palettes:
+  spacecraft:
+    light:
+      "--bg-color": "#ffffff"
+      "--text-color": "#020c13"
+      "--link-color": "#ff552a"   # ...
+    dark:
+      "--bg-color": "#2e3440"
+      "--text-color": "#e6e6e6"
+      "--link-color": "#88c0d0"   # ...
 ```
 
-`assets/css/index.css` is the single source of truth. Editing those two blocks
-is the whole customization story — no template changes, no data file.
+`scripts/render-color-schemes.mjs` generates `assets/css/color-schemes.css`
+from that YAML. Run `npm run build:diagrams` from the site root after a palette
+change, then commit both the YAML and the generated CSS. `assets/css/index.css`
+uses those variables; it is not the palette source.
 
 ## Syntax Highlighting
 
-Token colors use CSS variables (`--syn-*`), defined per theme in `assets/css/index.css`.
+Token colors use CSS variables (`--syn-*`), defined per theme in
+`data/color-schemes.yaml` and emitted into `assets/css/color-schemes.css`.
 
 ```toml
 [markup.highlight]

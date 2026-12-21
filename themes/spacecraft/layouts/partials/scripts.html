@@ -1,22 +1,51 @@
+{{- $fuseCDN := default "https://cdn.jsdelivr.net/npm/fuse.js@7.0.0/dist/fuse.min.js" .Site.Params.fuseJSCDN }}
+{{- /* SRI for the pinned default CDN file only. Override both params together. */ -}}
+{{- $fuseSRI := "" }}
+{{- if eq $fuseCDN "https://cdn.jsdelivr.net/npm/fuse.js@7.0.0/dist/fuse.min.js" }}
+  {{- $fuseSRI = "sha384-PCSoOZTpbkikBEtd/+uV3WNdc676i9KUf01KOA8CnJotvlx8rRrETbDuwdjqTYvt" }}
+{{- end }}
+{{- $useLazy := and .Site.Params.lazyImage (not .IsHome) }}
+{{- $enableSearch := ne .Site.Params.enableSearch false }}
+{{- $enableTableResize := ne .Site.Params.enableTableResize false }}
 <script>
 window.__SPACEBOY__ = {
   enableCopyCode: {{ ne .Site.Params.enableCopyCode false }},
   legacyMode: {{ .Site.Params.legacyMode | default false }},
-  lazyImage: {{ and .Site.Params.lazyImage (not .IsHome) }},
-  enableSearch: {{ ne .Site.Params.enableSearch false }},
-  enableTableResize: {{ ne .Site.Params.enableTableResize false }},
+  lazyImage: {{ $useLazy }},
+  enableSearch: {{ $enableSearch }},
+  enableTableResize: {{ $enableTableResize }},
   fuseJSLocal: {{ default "" .Site.Params.fuseJSLocal | jsonify | safeJS }},
-  fuseJSCDN: {{ default "https://cdn.jsdelivr.net/npm/fuse.js@7.0.0/dist/fuse.min.js" .Site.Params.fuseJSCDN | jsonify | safeJS }},
-  fuseJSCDNIntegrity: {{ default "" .Site.Params.fuseJSCDNIntegrity | jsonify | safeJS }},
-  staticPrefix: "{{ default "" .Site.Params.staticPrefix }}"
+  fuseJSCDN: {{ $fuseCDN | jsonify | safeJS }},
+  fuseJSCDNIntegrity: {{ default $fuseSRI .Site.Params.fuseJSCDNIntegrity | jsonify | safeJS }},
+  staticPrefix: {{ default "" .Site.Params.staticPrefix | jsonify | safeJS }}
 };
 </script>
 
-{{ $lazyload := resources.Get "js/lazyload.js" }}
+{{ $utils := resources.Get "js/utils.js" }}
 {{ $features := resources.Get "js/features.js" }}
 {{ $theme := resources.Get "js/theme.js" }}
-{{ $core := slice $lazyload $features $theme | resources.Concat "js/theme-core.js" | minify | fingerprint }}
+{{ $coreFiles := slice $utils }}
+{{- if $useLazy }}
+{{ $lazyload := resources.Get "js/lazyload.js" }}
+{{ $coreFiles = $coreFiles | append $lazyload }}
+{{- end }}
+{{ $coreFiles = $coreFiles | append $features | append $theme }}
+{{- /* Distinct target names keep Hugo's resource cache from reusing one
+       variant's bundle for the other. */ -}}
+{{- $coreName := "js/theme-core.js" }}
+{{- if not $useLazy }}{{ $coreName = "js/theme-core-no-lazy.js" }}{{ end }}
+{{ $core := $coreFiles | resources.Concat $coreName | minify | fingerprint }}
 <script src="{{ $core.RelPermalink }}" integrity="{{ $core.Data.Integrity }}" defer></script>
+
+{{- if and $enableSearch (not .Site.Params.legacyMode) }}
+{{ $search := resources.Get "js/search.js" | minify | fingerprint }}
+<script src="{{ $search.RelPermalink }}" integrity="{{ $search.Data.Integrity }}" defer></script>
+{{- end }}
+
+{{- if and $enableTableResize (not .Site.Params.legacyMode) }}
+{{ $tableResize := resources.Get "js/table-resize.js" | minify | fingerprint }}
+<script src="{{ $tableResize.RelPermalink }}" integrity="{{ $tableResize.Data.Integrity }}" defer></script>
+{{- end }}
 
 {{- /* toc.js on pages that have headings (for mobile TOC toggle + desktop TOC sync) */ -}}
 {{- if .TableOfContents }}

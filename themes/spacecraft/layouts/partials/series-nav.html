@@ -15,7 +15,7 @@
   <ol class="series-list" data-testid="series-list">
     {{ range $all }}
     <li{{ if eq .Permalink $.Permalink }} class="is-current"{{ end }} data-testid="series-item">
-      {{ if eq .Permalink $.Permalink }}<span aria-current="page">{{ .Title }}</span>{{ else }}<a href="{{ .RelPermalink }}">{{ .Title }}</a>{{ end }}
+      {{ if eq .Permalink $.Permalink }}<span aria-current="page">{{ .Title }}</span>{{ else }}<a href="{{ .RelPermalink }}" data-testid="series-link">{{ .Title }}</a>{{ end }}
     </li>
     {{ end }}
   </ol>

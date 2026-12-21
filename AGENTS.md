@@ -12,11 +12,14 @@ Content lives in `content/`; all theming lives in `themes/spacecraft/`. The site
 git clone <repo>
 cd themes/spacecraft && npm install
 
-# Development (installs deps, renders diagrams + math, starts dev server)
+# Development (installs deps, renders diagrams + math + colors, starts dev server)
 npm run dev
 
-# Pre-render only (mermaid SVGs + KaTeX HTML) — run after adding new diagrams/math
+# Pre-render only (mermaid SVGs, KaTeX HTML, color-schemes CSS) — run after adding diagrams, math, or palettes
 npm run build:diagrams
+
+# Checks (template test IDs, section config, node:test tests)
+npm test
 
 # Production build
 npm run build
@@ -33,6 +36,7 @@ hugo --minify
 ├── content/                      # Markdown posts and pages
 │   ├── posts/tech/
 │   └── posts/life/
+├── .github/workflows/hugo.yml    # GitHub Pages build and deploy
 ├── data/
 │   ├── katex-cache.json          # Pre-rendered KaTeX HTML (COMMITTED)
 │   └── mermaid-manifest.json     # Mermaid SVG index (COMMITTED)
@@ -42,8 +46,8 @@ hugo --minify
 │   └── spacecraft/                 # Theme — all theming here
 │       ├── data/color-schemes.yaml   # Single source of truth for palettes
 │       ├── mermaid/              # Puppeteer config + sentinel colors
-│       ├── scripts/              # render-mermaid-cache.mjs, render-katex-cache.mjs
-│       ├── package.json          # npm deps (@mermaid-js/mermaid-cli, katex)
+│       ├── scripts/              # render-mermaid-cache.mjs, render-katex-cache.mjs, render-color-schemes.mjs
+│       ├── package.json          # npm deps (@mermaid-js/mermaid-cli, katex, yaml)
 │       └── node_modules/         # gitignored
 ├── hugo.toml                     # Site config (includes goldmark passthrough)
 └── package.json                  # Scripts only — no deps (deps live in theme)
@@ -63,12 +67,25 @@ exist in the older Hugo used by Cloudflare Pages (0.147.7). `readFile` and
 {{- $katexData := dict "katex-cache" (unmarshal (readFile "data/katex-cache.json")) }}
 ```
 
+### Trust Boundary
+All content and site params are trusted input from this repository. Never ingest
+untrusted content. Any future external-content feature must sanitize its
+rendered output and must not apply `safeHTML` to values derived from that
+content.
+
 ### Content Sections
 Do not set `type` in front matter. Use `draft` to control visibility. A nested
 page gets its type from the first folder name. A top-level
 `content/<name>/index.md` gets the type `page` in Hugo 0.172. Keep `page` and
 the folder names in `mainSections` so both page layouts show on the home page
-and in the search index.
+and in the search index. `mainSections` currently includes `cloudflare`
+alongside `page` and the other content folders.
+
+### Callouts
+The `note`, `tip`, `warning`, `info`, and `danger` shortcodes all call
+`themes/spacecraft/layouts/partials/callout.html` with a dict of `type`,
+`title`, `role`, and `inner`. The ARIA role follows the type: `danger` and
+`warning` use `alert`, `tip` and `info` use `status`, and `note` uses `note`.
 
 ### Typography
 - **Body**: Atkinson Hyperlegible (Google Fonts, loaded via `<link>` in `<head>`)
@@ -83,6 +100,9 @@ Each palette has 6 fields: `light`, `dark`, `syntax-light`, `syntax-dark`,
 
 Never edit `data/color-schemes.yaml` at the site root — it doesn't exist.
 The theme's data directory is merged by Hugo automatically.
+`themes/spacecraft/scripts/render-color-schemes.mjs` generates
+`themes/spacecraft/assets/css/color-schemes.css` from the YAML. Run
+`npm run build:diagrams` after a palette change and commit both files.
 
 ### Mermaid Diagrams
 - Source: fenced ` ```mermaid ` blocks or `{{< mermaid >}}` shortcode
@@ -119,8 +139,9 @@ The theme is part of this repo. Commit theme changes and any site config changes
 in the same commit; there is no submodule pointer to bump.
 
 ### npm Setup
-All npm dependencies (`@mermaid-js/mermaid-cli`, `katex`) live in `themes/spacecraft/`.
-The root `package.json` has scripts only — no `dependencies`.
+All npm dependencies (`@mermaid-js/mermaid-cli`, `katex`, `yaml`) live in
+`themes/spacecraft/`. The root `package.json` has scripts only — no
+`dependencies`.
 
 ```bash
 # Install / update deps (run from site root or theme dir)
@@ -136,10 +157,11 @@ cd themes/spacecraft && npm install
 
 ### GitHub Pages (CI/CD)
 `.github/workflows/hugo.yml` handles everything:
-1. `cd themes/spacecraft && npm ci` — installs deps
-2. `node themes/spacecraft/scripts/render-mermaid-cache.mjs` — mermaid SVGs
-3. `node themes/spacecraft/scripts/render-katex-cache.mjs` — KaTeX HTML
-4. `hugo --minify` — builds site
+1. Check out the repo, then set up Node 20 and Hugo 0.162.0
+2. `npm ci --prefix themes/spacecraft` — installs deps
+3. Render mermaid SVGs, KaTeX HTML, and color-schemes CSS
+4. `npm test` — template test IDs, section config, node:test tests
+5. `hugo --minify` — builds and uploads the Pages artifact, then deploys it
 
 Hugo version: **0.162.0** (set in workflow env).
 

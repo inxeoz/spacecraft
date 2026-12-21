@@ -1,4 +1,1 @@
-<div class="callout callout-note" role="note">
-  <div class="callout-title">{{ with .Get "title" }}{{ . }}{{ else }}Note{{ end }}</div>
-  <div class="callout-body">{{ .Inner | markdownify }}</div>
-</div>
+{{ partial "callout.html" (dict "type" "note" "title" (.Get "title" | default "Note") "role" "note" "inner" .Inner) }}

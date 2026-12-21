@@ -51,7 +51,8 @@
       .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   }
 
-  function onLocated(loc) {
+  function onLocated(loc, thisBook) {
+    if (book !== thisBook) return;
     if (!loc || !loc.start) return;
     lastLoc = loc;
     var shown = loc.start.displayed || {};
@@ -65,7 +66,7 @@
     }
   }
 
-  function buildToc(nav) {
+  function buildToc(nav, thisBook, thisRendition) {
     tocPanel.innerHTML = '';
     var root = document.createElement('ul');
     (function append(items, ul) {
@@ -77,7 +78,8 @@
           a.textContent = (item.label || '').trim() || '(untitled)';
           a.addEventListener('click', function (e) {
             e.preventDefault();
-            rendition.display(item.href);
+            if (book !== thisBook) return;
+            thisRendition.display(item.href);
             tocPanel.hidden = true;
           });
           li.appendChild(a);
@@ -99,11 +101,15 @@
   function openBook(data, filename) {
     if (book) { try { book.destroy(); } catch (e) {} book = null; rendition = null; lastLoc = null; }
     viewport.innerHTML = '';
-    var err = function () { setStatus('Could not open that file — is it a valid, DRM-free EPUB?'); };
-    try { book = ePub(data); } catch (e) { err(); return; }
+    var thisBook = null;
+    var openError = function () { setStatus('Could not open that file — is it a valid, DRM-free EPUB?'); };
+    var err = function () { if (book !== thisBook) return; openError(); };
+    try { thisBook = ePub(data); } catch (e) { openError(); return; }
+    book = thisBook;
 
     positionKey = null;
-    book.loaded.metadata.then(function (meta) {
+    thisBook.loaded.metadata.then(function (meta) {
+      if (book !== thisBook) return;
       titleEl.textContent = meta.title || filename || 'Untitled';
       positionKey = 'epubbook:' + (meta.title || filename);
       library.hidden = true;
@@ -111,16 +117,21 @@
       setStatus('');
     }, err);
 
-    rendition = book.renderTo(viewport, { width: '100%', height: '100%', spread: 'none' });
-    rendition.on('relocated', onLocated);
+    var thisRendition = thisBook.renderTo(viewport, { width: '100%', height: '100%', spread: 'none' });
+    rendition = thisRendition;
+    thisRendition.on('relocated', function (loc) { onLocated(loc, thisBook); });
     applyBookTheme();
 
-    book.ready.then(function () {
+    thisBook.ready.then(function () {
+      if (book !== thisBook) return;
       var saved = null;
       if (positionKey) { try { saved = localStorage.getItem(positionKey); } catch (e) {} }
-      return rendition.display(saved || undefined);
+      return thisRendition.display(saved || undefined);
     }, err);
-    book.loaded.navigation.then(buildToc, err);
+    thisBook.loaded.navigation.then(function (nav) {
+      if (book !== thisBook) return;
+      buildToc(nav, thisBook, thisRendition);
+    }, err);
   }
 
   function loadFile(file) {

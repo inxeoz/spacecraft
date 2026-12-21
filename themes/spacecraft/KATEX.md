@@ -58,12 +58,22 @@ This rebuilds `data/katex-cache.json`. Commit the updated file.
 
 Default loads from jsDelivr. Set a local path via `katexCSSLocal` (place the file at `static/vendor/katex/katex.min.css`). No KaTeX JS is ever loaded.
 
-### Disable CDN fallback
+### Prefer a local KaTeX CSS file
 
 ```toml
 [params]
-  enableCDNFallback = false
+  enableCDNFallback = true   # default
+  katexCSSLocal = "/vendor/katex/katex.min.css"
 ```
+
+`enableCDNFallback` controls whether `head.html` prefers the local CSS file.
+When the value is not `false`, a page that needs KaTeX loads `katexCSSLocal`
+(or `katexCSS`) instead of `katexCSSCDN`, and the template adds a jsDelivr
+preconnect. Setting `enableCDNFallback = false` skips the preconnect and loads
+`katexCSSCDN`, even when a local path is configured.
+
+The name is historical: `true` means "use the local file first". It does not
+enable a fallback to the CDN.
 
 ## Troubleshooting
 

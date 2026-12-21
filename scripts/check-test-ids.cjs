@@ -130,23 +130,44 @@ function findDuplicateTestIds(dir) {
     const content = fs.readFileSync(filePath, "utf8");
     const relPath = getFile(filePath);
 
-    // Hugo templates use {{ if }} / {{ range }} conditionals —
-    // duplicate IDs in different branches are acceptable since only
-    // one branch renders per page. Skip files with conditionals.
-    if (/\{\{\s*(if|range|with)\s/.test(content)) continue;
+    // Track the current Hugo control-flow branch. Two identical literal IDs
+    // in different branches never render on the same page, so they are fine;
+    // duplicates inside one branch are real. Checking every template this way
+    // avoids skipping the files that contain conditionals.
+    let branch = "";
+    let elseCount = 0;
+    const seen = new Set();
+    let last = 0;
 
-    const regex = /data-testid="([^"]+)"/g;
-    const seen = new Map();
-    let match;
-    while ((match = regex.exec(content)) !== null) {
-      const id = match[1];
-      if (id.includes("{{")) continue;
-      if (seen.has(id)) {
-        duplicates.push({ id, file: relPath });
-      } else {
-        seen.set(id, true);
+    const collect = (text) => {
+      const regex = /data-testid="([^"]*)"/g;
+      let m;
+      while ((m = regex.exec(text)) !== null) {
+        const id = m[1];
+        if (!id || id.includes("{{") || id.includes("}}")) continue; // dynamic ID
+        const key = `${branch}\u0000${id}`;
+        if (seen.has(key)) duplicates.push({ id, file: relPath });
+        else seen.add(key);
       }
+    };
+
+    const action = /\{\{[\s\S]*?\}\}/g;
+    let match;
+    while ((match = action.exec(content)) !== null) {
+      collect(content.slice(last, match.index));
+      const directive = match[0].replace(/^\{\{[-~]?\s*|\s*[-~]?\}\}$/g, "").trim();
+      if (/^(if|range|with)\b/.test(directive)) {
+        branch += `|${directive}`;
+      } else if (/^else\b/.test(directive)) {
+        const open = branch.lastIndexOf("|");
+        branch = (open === -1 ? "" : branch.slice(0, open)) + `|else${++elseCount}`;
+      } else if (/^end\b/.test(directive)) {
+        const open = branch.lastIndexOf("|");
+        if (open !== -1) branch = branch.slice(0, open);
+      }
+      last = action.lastIndex;
     }
+    collect(content.slice(last));
   }
   return duplicates;
 }

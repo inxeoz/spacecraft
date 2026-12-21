@@ -1,4 +1,8 @@
 {{- $u := urls.Parse .Destination -}}
 {{- $isExternal := and $u.IsAbs (ne $u.Host (urls.Parse site.BaseURL).Host) -}}
-<a href="{{ .Destination | safeURL }}"{{ with .Title }} title="{{ . }}"{{ end }}{{ if $isExternal }} class="external-link" target="_blank" rel="noopener noreferrer"{{ end }}>{{ .Text | safeHTML }}</a>
+{{- $scheme := lower $u.Scheme -}}
+{{- $allowed := or (eq $scheme "") (eq $scheme "http") (eq $scheme "https") (eq $scheme "mailto") (eq $scheme "tel") -}}
+{{- $href := "#" -}}
+{{- if $allowed }}{{ $href = .Destination | safeURL }}{{ end -}}
+<a href="{{ $href }}" data-testid="link"{{ with .Title }} title="{{ . }}"{{ end }}{{ if $isExternal }} class="external-link" target="_blank" rel="noopener noreferrer"{{ end }}>{{ .Text | safeHTML }}</a>
 {{- /* chomp trailing newline */ -}}

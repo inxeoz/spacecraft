@@ -1,26 +1,4 @@
 :root {
-    --bg-color: #ffffff;
-    --text-color: #020c13;
-    --link-color: #ff552a;
-    --border-color: #d4dae4;
-    --secondary-text: #676d71;
-    --code-bg: #f6f7f8;
-    --surface-color: #f8f8f8;
-    --blockquote-border: #ff552a;
-    --card-bg: #e8e8e8;
-    --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
-    --nav-group-bg: #ff552a;
-    --nav-group-text: #ffffff;
-
-    --toc-bg: rgba(2, 12, 19, 0.04);
-    --toc-active-bg: rgba(255, 85, 42, 0.08);
-    --toc-hover-bg: rgba(255, 85, 42, 0.04);
-
-    /* Mermaid sequence-diagram notes (classic yellow in light mode) */
-    --mermaid-note-bg: #fff5ad;
-    --mermaid-note-border: #aaaa33;
-    --mermaid-note-text: #333333;
-
     --font-body: "Atkinson Hyperlegible", system-ui, -apple-system, sans-serif;
     --font-mono: "JetBrains Mono", "Fira Code", monospace;
 
@@ -56,54 +34,6 @@
 
     /* Default collapsed height of code blocks; responsive overrides below */
     --code-max-height: 32rem;
-
-    /* Syntax token colors — light defaults (github-inspired) */
-    --syn-bg:       #f6f7f8;
-    --syn-text:     #020c13;
-    --syn-keyword:  #ff552a;
-    --syn-type:     #1a6dcc;
-    --syn-func:     #ff552a;
-    --syn-const:    #676d86;
-    --syn-string:   #f44771;
-    --syn-builtin:  #ed810c;
-    --syn-comment:  #676d71;
-    --syn-line-hl:  #eef0f4;
-}
-
-[data-theme="dark"] {
-    --bg-color: #2e3440;
-    --text-color: #e6e6e6;
-    --link-color: #88c0d0;
-    --border-color: #434c5e;
-    --secondary-text: #9ea7b9;
-    --code-bg: #343b49;
-    --surface-color: #343b49;
-    --blockquote-border: #88c0d0;
-    --card-bg: #161819;
-    --shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.55);
-    --nav-group-bg: #88c0d0;
-    --nav-group-text: #2e3440;
-
-    --toc-bg: rgba(46, 52, 64, 0.08);
-    --toc-active-bg: rgba(136, 192, 208, 0.08);
-    --toc-hover-bg: rgba(136, 192, 208, 0.04);
-
-    /* Mermaid notes: dark amber so they still read as "highlight" */
-    --mermaid-note-bg: #3f3a20;
-    --mermaid-note-border: #8f852e;
-    --mermaid-note-text: #f2e8a8;
-
-    /* Syntax token colors — dark defaults (base16-snazzy-inspired) */
-    --syn-bg:       #343b49;
-    --syn-text:     #d8dee9;
-    --syn-keyword:  #8fabc8;
-    --syn-type:     #8fbcbb;
-    --syn-func:     #88c0d0;
-    --syn-const:    #bc9ab6;
-    --syn-string:   #a3be8c;
-    --syn-builtin:  #ebcb8b;
-    --syn-comment:  #9fa8ba;
-    --syn-line-hl:  #3c4454;
 }
 
 /* Collapsed code-block height per screen size — taller on large displays,
@@ -355,18 +285,32 @@ nav {
 
 /* Search modal */
 .search-modal {
+    /* Native <dialog>: reset UA box model, then fill the viewport. */
     position: fixed;
     inset: 0;
+    width: 100%;
     height: 100vh;
     height: 100dvh;
-    z-index: 9000;
-    display: flex;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: clamp(3rem, 10vh, 6rem) 0 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    overflow: hidden;
     align-items: flex-start;
     justify-content: center;
-    padding-top: clamp(3rem, 10vh, 6rem);
 }
-.search-modal[hidden] {
-    display: none;
+.search-modal[open] {
+    display: flex;
+}
+dialog:modal {
+    overscroll-behavior: contain;
+}
+dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
 }
 .search-backdrop {
     position: absolute;
@@ -899,6 +843,8 @@ main {
     width: 10px;
     cursor: col-resize;
     touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
     z-index: 3;
     background: transparent;
     outline: none;
@@ -931,6 +877,8 @@ body.table-col-resize-active .post-content .table-col-resizer::after {
     height: 12px;
     cursor: row-resize;
     touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
     z-index: 3;
     background: transparent;
     outline: none;
@@ -3122,25 +3070,26 @@ html {
     cursor: zoom-in;
 }
 .lightbox-overlay {
+    /* Native <dialog>: reset UA box model, then fill the viewport. */
     position: fixed;
     inset: 0;
-    z-index: 9500;
-    display: flex;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
     align-items: center;
     justify-content: center;
     padding: clamp(0.75rem, 3vw, 2.5rem);
+    border: 0;
     background: rgba(0, 0, 0, 0.85);
     backdrop-filter: blur(2px);
     -webkit-backdrop-filter: blur(2px);
     cursor: zoom-out;
-    opacity: 0;
-    transition: opacity 0.2s ease;
 }
-.lightbox-overlay.open {
-    opacity: 1;
-}
-.lightbox-overlay[hidden] {
-    display: none;
+.lightbox-overlay[open] {
+    display: flex;
 }
 .lightbox-overlay img {
     max-width: 95vw;
@@ -3279,19 +3228,25 @@ html {
    Keyboard Shortcuts Overlay
    ═══════════════════════════════════════ */
 .kbd-overlay {
+    /* Native <dialog>: reset UA box model, then fill the viewport. */
     position: fixed;
     inset: 0;
-    z-index: 9400;
-    display: flex;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
     align-items: center;
     justify-content: center;
     padding: 1rem;
+    border: 0;
     background: rgba(0, 0, 0, 0.45);
     backdrop-filter: blur(2px);
     -webkit-backdrop-filter: blur(2px);
 }
-.kbd-overlay[hidden] {
-    display: none;
+.kbd-overlay[open] {
+    display: flex;
 }
 .kbd-panel {
     width: min(420px, calc(100vw - 2rem));

@@ -1,29 +1,32 @@
 #!/usr/bin/env node
-import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import katex from 'katex';
+import { THEME_DIR, CONTENT_DIR, DATA_DIR, walkDir, readJsonIfExists, writeJsonAtomic } from './lib/content.mjs';
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const THEME_DIR = join(__dirname, '..');
-const SITE_ROOT = join(THEME_DIR, '..', '..');
-const CONTENT_DIR = join(SITE_ROOT, 'content');
-const DATA_DIR = join(SITE_ROOT, 'data');
 const CACHE_PATH = join(DATA_DIR, 'katex-cache.json');
 
 // Bump when the cache schema or render settings change — a mismatch forces a
 // full re-render instead of trusting stale cached HTML (e.g. entries that were
 // rendered with throwOnError:false and silently contain error markup).
 const CACHE_VERSION = 2;
+const KATEX_VERSION = getKatexVersion();
 
-function* walkDir(dir) {
-  const entries = readdirSync(dir, { withFileTypes: true });
-  for (const entry of entries) {
-    const fullPath = join(dir, entry.name);
-    if (entry.isDirectory()) yield* walkDir(fullPath);
-    else if (entry.isFile() && entry.name.endsWith('.md')) yield fullPath;
+function getKatexVersion() {
+  try {
+    const pkg = JSON.parse(readFileSync(join(THEME_DIR, 'node_modules', 'katex', 'package.json'), 'utf-8'));
+    return pkg.version;
+  } catch {
+    return 'unknown';
   }
+}
+
+// Cached HTML is reusable only when the schema and installed KaTeX version
+// still match the ones that produced it.
+function isCacheCurrent(existing) {
+  return Boolean(existing) && existing._version === CACHE_VERSION && existing._katex_version === KATEX_VERSION;
 }
 
 // \command (2+ letters like \frac, \sum) or explicit superscript/subscript ^ _
@@ -103,6 +106,7 @@ function render(source, type) {
 }
 
 function main() {
+  const startedAt = Date.now();
   process.stdout.write('[katex-cache] Scanning content/ for math expressions...\n');
 
   const found = new Map();
@@ -111,56 +115,59 @@ function main() {
     const content = readFileSync(filePath, 'utf-8');
     for (const expr of extractMathExpressions(content)) {
       const key = cacheKey(expr.type, expr.source);
-      if (!found.has(key)) found.set(key, expr);
+      if (!found.has(key)) found.set(key, { ...expr, filePath });
     }
   }
 
   if (found.size === 0) {
     process.stdout.write('[katex-cache] No math expressions found.\n');
-    writeCache({});
+    writeCache({ _version: CACHE_VERSION, _katex_version: KATEX_VERSION });
+    process.stdout.write(`[katex-cache] Done in ${Date.now() - startedAt}ms.\n`);
     return;
   }
 
   process.stdout.write(`[katex-cache] Found ${found.size} unique expression(s).\n`);
 
-  let existing = {};
-  if (existsSync(CACHE_PATH)) {
-    try { existing = JSON.parse(readFileSync(CACHE_PATH, 'utf-8')); } catch {}
-    if (existing._version !== CACHE_VERSION) {
-      process.stdout.write('[katex-cache] Cache version changed — re-rendering all expressions.\n');
-      existing = {};
-    }
+  let existing = readJsonIfExists(CACHE_PATH) || {};
+  if (!isCacheCurrent(existing)) {
+    process.stdout.write('[katex-cache] Cache schema or KaTeX version changed — re-rendering all expressions.\n');
+    existing = {};
   }
 
   let rendered = 0;
   let cached = 0;
   let failed = 0;
-  const result = { _version: CACHE_VERSION };
+  const result = { _version: CACHE_VERSION, _katex_version: KATEX_VERSION };
 
-  for (const [key, { source, type }] of found) {
+  for (const [key, { source, type, filePath }] of found) {
     if (existing[key]) {
       result[key] = existing[key];
       cached++;
       continue;
     }
+    const renderStart = Date.now();
     try {
       result[key] = render(source, type);
       rendered++;
+      process.stdout.write(`[katex-cache] Rendered ${key.slice(0, 12)} in ${Date.now() - renderStart}ms (${filePath}).\n`);
     } catch (err) {
       failed++;
-      process.stderr.write(`[katex-cache] FAILED to render "${source}": ${err.message}\n`);
+      process.stderr.write(`[katex-cache] ERROR: failed to render "${source}" from ${filePath}: ${err.message}\n`);
     }
   }
 
   writeCache(result);
-  process.stdout.write(`[katex-cache] Done: ${rendered} rendered, ${cached} cached, ${failed} failed.\n`);
+  process.stdout.write(`[katex-cache] Done: ${rendered} rendered, ${cached} cached, ${failed} failed in ${Date.now() - startedAt}ms.\n`);
   if (failed > 0) process.exitCode = 1;
 }
 
 function writeCache(data) {
-  if (!existsSync(DATA_DIR)) mkdirSync(DATA_DIR, { recursive: true });
-  writeFileSync(CACHE_PATH, JSON.stringify(data, null, 2) + '\n', 'utf-8');
+  writeJsonAtomic(CACHE_PATH, data);
   process.stdout.write(`[katex-cache] Cache written: ${CACHE_PATH}\n`);
 }
 
-main();
+export { extractMathExpressions, cacheKey, walkDir, render as renderMath, getKatexVersion, isCacheCurrent, CACHE_VERSION };
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main();
+}

@@ -1,6 +1,5 @@
 <head>
   <meta charset="utf-8" />
-  <script>try{document.documentElement.setAttribute('data-theme',sessionStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));if(sessionStorage.getItem('layout')!=='card')document.documentElement.classList.add('list-layout');if(sessionStorage.getItem('toc')==='hide')document.documentElement.classList.add('toc-hidden')}catch(e){}</script>
   {{ hugo.Generator }}
 
   <meta http-equiv="X-UA-Compatible" content="IE=edge" />
@@ -8,6 +7,7 @@
   <meta name="HandheldFriendly" content="True" />
   <meta name="MobileOptimized" content="320" />
   <meta name="color-scheme" content="light dark" />
+  <script>try{var __t=sessionStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',__t);document.querySelector('meta[name="color-scheme"]').content=__t;if(sessionStorage.getItem('layout')==='list')document.documentElement.classList.add('list-layout');if(sessionStorage.getItem('toc')==='hide')document.documentElement.classList.add('toc-hidden')}catch(e){}</script>
   <meta name="author" content="{{ .Site.Params.author.name }}" />
   <meta property="og:url" content="{{ .Permalink }}" />
   <link rel="canonical" href="{{ .Permalink }}" />
@@ -26,13 +26,12 @@
   {{- end -}}
   <link rel="alternate" type="application/rss+xml" href="{{ .Site.Params.staticPrefix }}{{ "index.xml" | relURL }}" title="{{ .Site.Title }}" />
 
-{{ $cssFiles := slice "css/index.css" }}
+{{ $cssFiles := slice "css/index.css" "css/color-schemes.css" }}
 
 {{- /* JetBrains Mono: loaded for code blocks (--font-mono) on all pages */ -}}
 {{ $fontNormal := resources.Get "fonts/JetBrainsMono-normal.woff2" | resources.Copy "fonts/JetBrainsMono-normal.woff2" }}
 {{ $fontItalic := resources.Get "fonts/JetBrainsMono-italic.woff2" | resources.Copy "fonts/JetBrainsMono-italic.woff2" }}
 <link rel="preload" href="{{ $fontNormal.RelPermalink }}" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="{{ $fontItalic.RelPermalink }}" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:300 700;font-display:swap;src:url("{{ $fontNormal.RelPermalink }}")format("woff2")}
 @font-face{font-family:"JetBrains Mono";font-style:italic;font-weight:300 700;font-display:swap;src:url("{{ $fontItalic.RelPermalink }}")format("woff2")}
@@ -54,11 +53,12 @@
 {{- /* Syntax highlighting — loaded non-blocking */ -}}
 {{- $synLight := resources.Get "css/syntax-light.css" -}}
 {{- $synDark := resources.Get "css/syntax-dark.css" -}}
-{{- $syntax := slice $synLight $synDark | resources.Concat "css/syntax.css" | minify -}}
-<link rel="stylesheet" href="{{ $syntax.RelPermalink }}" media="print" onload="this.media='all'">
-<noscript><link rel="stylesheet" href="{{ $syntax.RelPermalink }}"></noscript>
+{{- $syntax := slice $synLight $synDark | resources.Concat "css/syntax.css" | minify | fingerprint -}}
+<link rel="stylesheet" href="{{ $syntax.RelPermalink }}" integrity="{{ $syntax.Data.Integrity }}" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="{{ $syntax.RelPermalink }}" integrity="{{ $syntax.Data.Integrity }}"></noscript>
 
 
+  {{- /* Math detection uses the goldmark passthrough delimiters in hugo.toml as the single source of truth. */ -}}
   {{ $needsKaTeX := and .IsPage (or (.HasShortcode "katex") (findRE `\$\$[\s\S]*\$\$` .RawContent) (findRE `\$[^$\n]*\\[a-zA-Z]{2,}[^$\n]*\$` .RawContent) (findRE `\$[^$\n]*[\^_][^$\n]*\$` .RawContent) (findRE `\\\[[\s\S]*?\\\]` .RawContent) (findRE `\\\([^\n]*?\\\)` .RawContent)) }}
   {{ $enableCDNFallback := ne .Site.Params.enableCDNFallback false }}
   {{- if and $enableCDNFallback $needsKaTeX }}

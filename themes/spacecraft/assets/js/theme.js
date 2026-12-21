@@ -3,6 +3,7 @@
   if (!S) return;
 
   var root = document.documentElement;
+  var U = window.__sbUtils;
 
   function safeGet(key) {
     try {
@@ -36,6 +37,8 @@
   // the header toggle pins the choice for the session.
   function setTheme(next) {
     root.setAttribute('data-theme', next);
+    var meta = document.querySelector('meta[name="color-scheme"]');
+    if (meta) meta.content = next;
   }
 
   if (!safeGet('theme')) {
@@ -73,7 +76,7 @@
 
   window.toggleLayout = function() {
     var isList = root.classList.toggle('list-layout');
-    safeSet('layout', isList ? 'list' : 'card');
+    safeSet('layout', isList ? 'list' : 'grid');
     updateLayoutIcons();
   };
 
@@ -90,32 +93,28 @@
   updateLayoutIcons();
   updateTocIcons();
 
-  document.addEventListener('DOMContentLoaded', function() {
+  function initHeaderScroll() {
     var header = document.getElementById('site-header');
-    if (header) {
-      var lastScrollY = window.pageYOffset || document.documentElement.scrollTop;
-      window.addEventListener('scroll', function() {
-        var currentScrollY = window.pageYOffset || document.documentElement.scrollTop;
+    if (!header) return;
+    var lastScrollY = window.pageYOffset || document.documentElement.scrollTop;
 
-        if (currentScrollY > 10) {
-          header.classList.add('scrolled');
-        } else {
-          header.classList.remove('scrolled');
-        }
+    U.onScroll(function(currentScrollY) {
+      header.classList.toggle('scrolled', currentScrollY > 10);
 
-        if (currentScrollY <= 0) {
-          header.classList.remove('nav-hidden');
-          lastScrollY = currentScrollY;
-          return;
-        }
-
-        if (currentScrollY > lastScrollY && currentScrollY > 50) {
-          header.classList.add('nav-hidden');
-        } else if (currentScrollY < lastScrollY) {
-          header.classList.remove('nav-hidden');
-        }
+      if (currentScrollY <= 0) {
+        header.classList.remove('nav-hidden');
         lastScrollY = currentScrollY;
-      }, { passive: true });
-    }
-  });
+        return;
+      }
+
+      if (currentScrollY > lastScrollY && currentScrollY > 50) {
+        header.classList.add('nav-hidden');
+      } else if (currentScrollY < lastScrollY) {
+        header.classList.remove('nav-hidden');
+      }
+      lastScrollY = currentScrollY;
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', initHeaderScroll);
 })();

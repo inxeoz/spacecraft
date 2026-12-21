@@ -1,5 +1,8 @@
 (function() {
+  var tocIndexCache = new Map();
+
   function initTableOfContents() {
+    var headerOffset = window.__sbUtils.headerOffset;
     var mainTocNav = document.getElementById('toc-nav');
     var subTocNav = document.getElementById('toc-sub-nav');
 
@@ -20,6 +23,26 @@
     });
     if (!headings.length) return;
 
+    var headingsSig = headings.map(function(h) { return h.id; }).join('|');
+    var tocLinkByIndex = tocIndexCache.get(headingsSig);
+    if (!tocLinkByIndex) {
+      var linkById = new Map();
+      if (mainTocNav) {
+        mainTocNav.querySelectorAll('a[href^="#"]').forEach(function(a) {
+          var href = a.getAttribute('href');
+          if (href && href.length > 1) linkById.set(href.slice(1), a);
+        });
+      }
+      tocLinkByIndex = new Map();
+      var nearest = null;
+      headings.forEach(function(h, i) {
+        var direct = linkById.get(h.id);
+        if (direct) nearest = direct;
+        tocLinkByIndex.set(i, nearest);
+      });
+      tocIndexCache.set(headingsSig, tocLinkByIndex);
+    }
+
     // ── Determine content depth ──
     var hasH3 = headings.some(function(h) { return h.level >= 3; });
     var hasH2 = headings.some(function(h) { return h.level === 2; });
@@ -27,18 +50,14 @@
     // ── Active index ──
     function getActiveIndex() {
       for (var i = headings.length - 1; i >= 0; i--) {
-        if (headings[i].el.getBoundingClientRect().top <= 90) return i;
+        if (headings[i].el.getBoundingClientRect().top <= headerOffset) return i;
       }
       return 0;
     }
 
-    // ── Walk backwards from idx to find the nearest heading that has a link in tocNav ──
-    function findTocLink(tocNav, startIdx) {
-      for (var i = startIdx; i >= 0; i--) {
-        var link = tocNav.querySelector('a[href="#' + headings[i].id + '"]');
-        if (link) return link;
-      }
-      return null;
+    // ── Nearest linked heading, precomputed once for this heading set ──
+    function findTocLink(startIdx) {
+      return tocLinkByIndex.get(startIdx) || null;
     }
 
     function setActive(link) {
@@ -59,7 +78,7 @@
     function updateMain(activeIdx) {
       if (!mainTocNav) return;
       clearActive(mainTocNav);
-      var link = findTocLink(mainTocNav, activeIdx);
+      var link = findTocLink(activeIdx);
       if (link) {
         setActive(link);
         scrollTocToActive(mainTocNav, link);
@@ -77,31 +96,28 @@
     }
 
     // ── Build sub items from headings ──
-    var lastSubParentId = null;
+    var lastSubParentIndex = null;
     var subItemElements = [];
-    var headingsSig = '';
 
     function buildSubItems(activeIdx) {
-      var sig = headings.map(function(h) { return h.id; }).join('|');
-      if (sig !== headingsSig) { headingsSig = sig; lastSubParentId = null; }
       var subs = [];
       var currentH2 = null;
-      var currentH2Id = null;
+      var currentH2Index = null;
 
       if (hasH3) {
         for (var i = activeIdx; i >= 0; i--) {
-          if (headings[i].level === 2) { currentH2 = headings[i]; currentH2Id = i; break; }
+          if (headings[i].level === 2) { currentH2 = headings[i]; currentH2Index = i; break; }
         }
         // Fallback to first h2 when scrolled above all h2s
         if (!currentH2 && hasH2) {
           for (var i = 0; i < headings.length; i++) {
-            if (headings[i].level === 2) { currentH2 = headings[i]; currentH2Id = i; break; }
+            if (headings[i].level === 2) { currentH2 = headings[i]; currentH2Index = i; break; }
           }
         }
       }
 
-      if (currentH2Id !== lastSubParentId) {
-        lastSubParentId = currentH2Id;
+      if (currentH2Index !== lastSubParentIndex) {
+        lastSubParentIndex = currentH2Index;
 
         var header = document.getElementById('sub-toc-header');
         if (!header) {
@@ -132,18 +148,27 @@
         }
 
         if (subs.length === 0) {
-          subTocNav.innerHTML = '<p class="sub-toc-empty">No sub headings</p>';
+          var empty = document.createElement('p');
+          empty.className = 'sub-toc-empty';
+          empty.textContent = 'No sub headings';
+          subTocNav.textContent = '';
+          subTocNav.appendChild(empty);
           subItemElements = [];
           return;
         }
 
-        var html = '<ul>';
+        var list = document.createElement('ul');
         subs.forEach(function(h) {
-          var displayLevel = h.level > 5 ? 5 : h.level;
-          html += '<li><a href="#' + h.id + '" data-level="' + displayLevel + '">' + h.text + '</a></li>';
+          var li = document.createElement('li');
+          var link = document.createElement('a');
+          link.setAttribute('href', '#' + h.id);
+          link.setAttribute('data-level', String(h.level > 5 ? 5 : h.level));
+          link.textContent = h.text;
+          li.appendChild(link);
+          list.appendChild(li);
         });
-        html += '</ul>';
-        subTocNav.innerHTML = html;
+        subTocNav.textContent = '';
+        subTocNav.appendChild(list);
         subItemElements = Array.from(subTocNav.querySelectorAll('a'));
       }
     }
@@ -157,17 +182,10 @@
       if (!items.length) return;
 
       // Single active: only the heading currently in view
-      for (var i = 0; i < items.length; i++) {
-        var link = items[i];
-        var isActive = link.getAttribute('href') === '#' + headings[activeIdx].id;
-        if (isActive) {
-          link.classList.add('active');
-          link.setAttribute('aria-current', 'location');
-        } else {
-          link.classList.remove('active');
-          link.removeAttribute('aria-current');
-        }
-      }
+      clearActive(subTocNav);
+      items.forEach(function(link) {
+        if (link.getAttribute('href') === '#' + headings[activeIdx].id) setActive(link);
+      });
 
       // Scroll active into view
       var activeLink = subTocNav.querySelector('a.active');
@@ -217,16 +235,11 @@
 
     // ── IntersectionObserver ──
     if (window.IntersectionObserver) {
-      var tocObs = new IntersectionObserver(function() { updateBoth(); }, { rootMargin: '-90px 0px -75% 0px' });
+      var tocObs = new IntersectionObserver(function() { updateBoth(); }, { rootMargin: '-' + headerOffset + 'px 0px -75% 0px' });
       headings.forEach(function(h) { tocObs.observe(h.el); });
     } else {
-      var ticking = false;
-      window.addEventListener('scroll', function() {
-        if (!ticking) {
-          window.requestAnimationFrame(function() { updateBoth(); ticking = false; });
-          ticking = true;
-        }
-      }, { passive: true });
+      var U = window.__sbUtils;
+      if (U) U.onScroll(updateBoth);
     }
 
     // ── Mobile toggle ──

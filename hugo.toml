@@ -17,6 +17,7 @@ theme = "spacecraft"  # one site for diary and docs; follows the OS light/dark p
     unsafe = true
   [markup.goldmark.extensions.passthrough]
     enable = true
+    # This delimiter list is the single source of truth for math delimiters.
     [markup.goldmark.extensions.passthrough.delimiters]
       block = [["$$", "$$"], ["\\[", "\\]"]]
       inline = [["$", "$"], ["\\(", "\\)"]]
@@ -33,7 +34,7 @@ theme = "spacecraft"  # one site for diary and docs; follows the OS light/dark p
   # Site metadata
   # A top-level content/<name>/index.md has type "page" in Hugo. List it here
   # so draft alone controls visibility. Folder names cover nested pages.
-  mainSections = ["page", "ai", "android", "database", "docker", "frappe", "git", "hugo", "linux", "math", "networking", "posts", "programming", "python", "react-native", "redis_in_arch", "remote", "rhel", "testing", "verification", "virtualization", "web", "daily-standup-comic", "list-of-words-the-boy-who-loved", "my-anime-list", "rongo-jongo"]
+  mainSections = ["page", "ai", "android", "cloudflare", "database", "docker", "frappe", "git", "hugo", "linux", "math", "networking", "posts", "programming", "python", "react-native", "redis_in_arch", "remote", "rhel", "testing", "verification", "virtualization", "web", "daily-standup-comic", "list-of-words-the-boy-who-loved", "my-anime-list", "rongo-jongo"]
   # Thumbnails: global default (per-file can override with showThumbnailInList/Catalog)
   showThumbnailInList = true
   showThumbnailInCatalog = true
@@ -91,22 +92,3 @@ theme = "spacecraft"  # one site for diary and docs; follows the OS light/dark p
     name = "About"
     link = "/about"
 
-
-# KaTeX delimiters configuration (IMPORTANT: Place outside [params] section at root level)
-# Customize which delimiters trigger math rendering - uncomment to modify
-[[params.katexDelimiters]]
-  left = "$$"
-  right = "$$"
-  display = true
-[[params.katexDelimiters]]
-  left = "$"
-  right = "$"
-  display = false
-[[params.katexDelimiters]]
-  left = "\\("
-  right = "\\)"
-  display = false
-[[params.katexDelimiters]]
-  left = "\\["
-  right = "\\]"
-  display = true

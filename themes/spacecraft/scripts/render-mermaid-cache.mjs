@@ -1,16 +1,15 @@
 #!/usr/bin/env node
-import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync, unlinkSync } from 'node:fs';
-import { createHash } from 'node:crypto';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { execSync } from 'node:child_process';
+import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync, mkdtempSync, rmSync, unlinkSync } from 'node:fs';
+import { createHash, randomUUID } from 'node:crypto';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { pathToFileURL } from 'node:url';
+import { execSync, execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { THEME_DIR, SITE_ROOT, CONTENT_DIR, DATA_DIR, walkDir, readJsonIfExists, writeJsonAtomic } from './lib/content.mjs';
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const THEME_DIR = join(__dirname, '..');
-const SITE_ROOT = join(THEME_DIR, '..', '..');
-const CONTENT_DIR = join(SITE_ROOT, 'content');
+const execFileAsync = promisify(execFile);
 const CACHE_DIR = join(SITE_ROOT, 'static', 'mermaid-cache');
-const DATA_DIR = join(SITE_ROOT, 'data');
 const MANIFEST_PATH = join(DATA_DIR, 'mermaid-manifest.json');
 const PUPPETEER_CONFIG = join(THEME_DIR, 'mermaid', 'puppeteer-config.json');
 const SENTINEL_CFG = JSON.parse(readFileSync(join(THEME_DIR, 'mermaid', 'sentinel-colors.json'), 'utf-8'));
@@ -25,13 +24,19 @@ for (const [, entry] of Object.entries(SENTINEL_CFG.sentinelColors)) {
 // differs from the one stored in the manifest, every diagram is re-rendered
 // (cache files are keyed only by diagram source, so config or renderer changes
 // would otherwise never propagate).
-const RENDERER_VERSION = 13;
-const CONFIG_FINGERPRINT = createHash('sha256')
-  .update(JSON.stringify(SENTINEL_CFG))
-  .update(`v${RENDERER_VERSION}`)
-  .update(`mmdc:${getMermaidVersion()}`)
-  .digest('hex')
-  .slice(0, 16);
+const RENDERER_VERSION = 14;
+const CONCURRENCY = 2; // each mmdc call launches a headless browser
+
+function computeFingerprint(cfg, version, mermaidVersion) {
+  return createHash('sha256')
+    .update(JSON.stringify(cfg))
+    .update(`v${version}`)
+    .update(`mmdc:${mermaidVersion}`)
+    .digest('hex')
+    .slice(0, 16);
+}
+
+const CONFIG_FINGERPRINT = computeFingerprint(SENTINEL_CFG, RENDERER_VERSION, getMermaidVersion());
 
 function buildMermaidConfig() {
   const themeVariables = {};
@@ -66,18 +71,6 @@ function extractMermaidBlocks(content) {
     blocks.push(match[1].trim());
   }
   return blocks;
-}
-
-function* walkDir(dir) {
-  const entries = readdirSync(dir, { withFileTypes: true });
-  for (const entry of entries) {
-    const fullPath = join(dir, entry.name);
-    if (entry.isDirectory()) {
-      yield* walkDir(fullPath);
-    } else if (entry.isFile() && entry.name.endsWith('.md')) {
-      yield fullPath;
-    }
-  }
 }
 
 function parseHex(hex) {
@@ -181,24 +174,7 @@ function postProcessSvg(svg, hash) {
     result = result.replaceAll(escaped, rule.to);
   }
   result = themeUserColors(result);
-  result = injectChartColors(result);
   return injectOriginGridlines(result);
-}
-
-// Distinct chart-line palette that works across all themes.
-// Same accent colors used by the article's interactive demos.
-function injectChartColors(svg) {
-  const palette = {
-    '--chart-line-1': { light: '#c0492b', dark: '#ff7b5a' },
-    '--chart-line-2': { light: '#176b63', dark: '#5ab8b0' },
-    '--chart-line-3': { light: '#cf952a', dark: '#ffcc5a' },
-  };
-  let css = ':root{';
-  for (const [v, c] of Object.entries(palette)) css += `${v}:${c.light};`;
-  css += '}[data-theme="dark"]{';
-  for (const [v, c] of Object.entries(palette)) css += `${v}:${c.dark};`;
-  css += '}';
-  return svg.replace(/(<svg[^>]*>)/, `$1<style>${css}</style>`);
 }
 
 // Draw dashed gridlines through the origin (x=0, y=0) so the 4 quadrants
@@ -243,6 +219,7 @@ function getMermaidVersion() {
 // Puppeteer config to use: starts as the static file; if puppeteer's managed
 // Chrome is missing, falls back to a system browser (env override respected).
 let activePuppeteerConfig = PUPPETEER_CONFIG;
+let TMP_DIR = null;
 
 function findSystemBrowser() {
   if (process.env.PUPPETEER_EXECUTABLE_PATH) return process.env.PUPPETEER_EXECUTABLE_PATH;
@@ -260,170 +237,196 @@ function makeSystemBrowserConfig(tmpDir) {
   if (!browser) return null;
   const base = JSON.parse(readFileSync(PUPPETEER_CONFIG, 'utf-8'));
   base.executablePath = browser;
-  const path = join(tmpDir, 'puppeteer-system.config.json');
+  const path = join(tmpDir, `puppeteer-system-${randomUUID()}.config.json`);
   writeFileSync(path, JSON.stringify(base), 'utf-8');
   process.stdout.write(`[mermaid-cache] Puppeteer Chrome unavailable — using system browser: ${browser}\n`);
   return path;
 }
 
-function renderWithMmdc(source) {
-  const tmpDir = join(THEME_DIR, 'node_modules', '.tmp-mermaid');
-  if (!existsSync(tmpDir)) {
-    mkdirSync(tmpDir, { recursive: true });
-  }
-
-  const tmpId = createHash('md5').update(source).digest('hex');
-  const inputPath = join(tmpDir, `${tmpId}.mmd`);
-  const outputPath = join(tmpDir, `${tmpId}.svg`);
-  const configPath = join(tmpDir, `${tmpId}.config.json`);
+async function renderWithMmdc(source, hash) {
+  const tmpDir = getTmpDir();
+  const unique = `${hash}-${process.pid}-${randomUUID()}`;
+  const inputPath = join(tmpDir, `${unique}.mmd`);
+  const outputPath = join(tmpDir, `${unique}.svg`);
+  const configPath = join(tmpDir, `${unique}.config.json`);
 
   writeFileSync(inputPath, source, 'utf-8');
   writeFileSync(configPath, JSON.stringify(buildMermaidConfig()), 'utf-8');
 
   const mmdcPath = join(THEME_DIR, 'node_modules', '.bin', 'mmdc');
-  const run = puppeteerCfg => execSync(
-    `"${mmdcPath}" -i "${inputPath}" -o "${outputPath}" -c "${configPath}" -p "${puppeteerCfg}" --backgroundColor transparent`,
-    { stdio: 'pipe', timeout: 60000 }
+  const run = puppeteerCfg => execFileAsync(
+    mmdcPath,
+    ['-i', inputPath, '-o', outputPath, '-c', configPath, '-p', puppeteerCfg, '--backgroundColor', 'transparent'],
+    { timeout: 60000 }
   );
 
   try {
     try {
-      run(activePuppeteerConfig);
+      await run(activePuppeteerConfig);
     } catch (err) {
       const msg = String(err.stderr || err.message || '');
       if (activePuppeteerConfig === PUPPETEER_CONFIG && msg.includes('Could not find Chrome')) {
         const fallback = makeSystemBrowserConfig(tmpDir);
         if (!fallback) throw err;
-        run(fallback);
+        await run(fallback);
         activePuppeteerConfig = fallback;
       } else {
         throw err;
       }
     }
-    const svg = readFileSync(outputPath, 'utf-8');
-    return svg;
+    return readFileSync(outputPath, 'utf-8');
   } finally {
-    try { unlinkSync(inputPath); } catch {}
-    try { unlinkSync(outputPath); } catch {}
-    try { unlinkSync(configPath); } catch {}
+    for (const p of [inputPath, outputPath, configPath]) {
+      try { unlinkSync(p); } catch {}
+    }
   }
 }
 
 async function main() {
-  process.stdout.write('[mermaid-cache] Scanning content/ for diagrams...\n');
+  const startedAt = Date.now();
+  try {
+    process.stdout.write('[mermaid-cache] Scanning content/ for diagrams...\n');
 
-  const diagramSet = new Map();
+    const diagramSet = new Map();
 
-  for (const filePath of walkDir(CONTENT_DIR)) {
-    const content = readFileSync(filePath, 'utf-8');
-    const blocks = extractMermaidBlocks(content);
-    for (const source of blocks) {
-      if (!source) continue;
-      const hash = createHash('sha256').update(source).digest('hex');
-      if (!diagramSet.has(hash)) {
-        diagramSet.set(hash, source);
+    for (const filePath of walkDir(CONTENT_DIR)) {
+      const content = readFileSync(filePath, 'utf-8');
+      for (const source of extractMermaidBlocks(content)) {
+        if (!source) continue;
+        const hash = createHash('sha256').update(source).digest('hex');
+        if (!diagramSet.has(hash)) diagramSet.set(hash, { source, filePath });
       }
     }
-  }
 
-  if (diagramSet.size === 0) {
-    process.stdout.write('[mermaid-cache] No diagrams found.\n');
-    writeManifest({}, CONFIG_FINGERPRINT);
-    return;
-  }
-
-  process.stdout.write(`[mermaid-cache] Found ${diagramSet.size} unique diagram(s).\n`);
-
-  if (!existsSync(CACHE_DIR)) {
-    mkdirSync(CACHE_DIR, { recursive: true });
-  }
-
-  let rendered = 0;
-  let cached = 0;
-  let failed = 0;
-  const mmdcPath = join(THEME_DIR, 'node_modules', '.bin', 'mmdc');
-
-  if (!existsSync(mmdcPath)) {
-    process.stderr.write('[mermaid-cache] ERROR: mmdc not found. Run "npm install" inside themes/spacecraft/ first.\n');
-    process.exit(1);
-  }
-
-  // Cache files are keyed by diagram source only — when the sentinel config or
-  // renderer changes, every cached SVG is stale and must be re-rendered.
-  let prevFingerprint = null;
-  if (existsSync(MANIFEST_PATH)) {
-    try {
-      prevFingerprint = JSON.parse(readFileSync(MANIFEST_PATH, 'utf-8')).meta.config_fingerprint || null;
-    } catch {}
-  }
-  const forceRender = prevFingerprint !== CONFIG_FINGERPRINT;
-  if (forceRender) {
-    process.stdout.write('[mermaid-cache] Config/renderer changed — re-rendering all diagrams.\n');
-  }
-
-  for (const [hash, source] of diagramSet) {
-    const outputPath = join(CACHE_DIR, `${hash}.svg`);
-
-    if (!forceRender && existsSync(outputPath)) {
-      cached++;
-      continue;
+    if (diagramSet.size === 0) {
+      process.stdout.write('[mermaid-cache] No diagrams found.\n');
+      writeManifest({}, CONFIG_FINGERPRINT);
+      process.stdout.write(`[mermaid-cache] Done in ${Date.now() - startedAt}ms.\n`);
+      return;
     }
 
-    process.stdout.write(`[mermaid-cache] Rendering ${hash}...\n`);
+    process.stdout.write(`[mermaid-cache] Found ${diagramSet.size} unique diagram(s).\n`);
 
-    try {
-      const svg = renderWithMmdc(source);
-      const processed = postProcessSvg(svg, hash);
-      writeFileSync(outputPath, processed, 'utf-8');
-      rendered++;
-    } catch (err) {
-      failed++;
-      process.stderr.write(`[mermaid-cache] Failed to render ${hash}: ${err.message}\n`);
+    if (!existsSync(CACHE_DIR)) {
+      mkdirSync(CACHE_DIR, { recursive: true });
     }
-  }
 
-  const outputMeta = {};
-  for (const [hash] of diagramSet) {
-    if (existsSync(join(CACHE_DIR, `${hash}.svg`))) {
-      outputMeta[hash] = `${hash}.svg`;
+    const mmdcPath = join(THEME_DIR, 'node_modules', '.bin', 'mmdc');
+    if (!existsSync(mmdcPath)) {
+      process.stderr.write('[mermaid-cache] ERROR: mmdc not found. Run "npm ci --prefix themes/spacecraft" first.\n');
+      process.exitCode = 1;
+      return;
     }
-  }
 
-  // Prune cache files for diagrams that no longer exist in content/
-  for (const file of readdirSync(CACHE_DIR)) {
-    if (file.endsWith('.svg') && !outputMeta[file.slice(0, -4)]) {
-      unlinkSync(join(CACHE_DIR, file));
-      process.stdout.write(`[mermaid-cache] Pruned stale ${file}\n`);
+    // Cache files are keyed by diagram source only — when the sentinel config
+    // or renderer changes, every cached SVG is stale and must be re-rendered.
+    const prevManifest = readJsonIfExists(MANIFEST_PATH);
+    const prevFingerprint = prevManifest && prevManifest.meta ? prevManifest.meta.config_fingerprint || null : null;
+    const forceRender = prevFingerprint !== CONFIG_FINGERPRINT;
+    if (forceRender) {
+      process.stdout.write('[mermaid-cache] Config/renderer changed — re-rendering all diagrams.\n');
     }
-  }
 
-  // On failures keep the previous fingerprint so the next run retries the
-  // stale diagrams instead of treating them as up to date.
-  writeManifest(outputMeta, failed === 0 ? CONFIG_FINGERPRINT : prevFingerprint);
-  process.stdout.write(`[mermaid-cache] Done: ${rendered} rendered, ${cached} cached, ${failed} failed, ${Object.keys(outputMeta).length} total.\n`);
-  if (failed > 0) process.exitCode = 1;
+    const pending = [];
+    let cached = 0;
+    for (const [hash, entry] of diagramSet) {
+      if (!forceRender && existsSync(join(CACHE_DIR, `${hash}.svg`))) {
+        cached++;
+        continue; // cache hit short-circuits before any browser work
+      }
+      pending.push({ hash, ...entry });
+    }
+
+    const outcomes = await mapWithConcurrency(pending, CONCURRENCY, async ({ hash, source, filePath }) => {
+      const renderStart = Date.now();
+      try {
+        const svg = await renderWithMmdc(source, hash);
+        const processed = postProcessSvg(svg, hash);
+        writeFileSync(join(CACHE_DIR, `${hash}.svg`), processed, 'utf-8');
+        process.stdout.write(`[mermaid-cache] Rendered ${hash.slice(0, 12)} in ${Date.now() - renderStart}ms (${filePath}).\n`);
+        return { ok: true };
+      } catch (err) {
+        process.stderr.write(`[mermaid-cache] ERROR: failed to render ${hash} from ${filePath}: ${err.message}\n`);
+        return { ok: false };
+      }
+    });
+
+    const rendered = outcomes.filter(o => o.ok).length;
+    const failed = outcomes.length - rendered;
+
+    const outputMeta = {};
+    for (const [hash] of diagramSet) {
+      if (existsSync(join(CACHE_DIR, `${hash}.svg`))) outputMeta[hash] = `${hash}.svg`;
+    }
+
+    // Prune cache files for diagrams that no longer exist in content/
+    for (const file of readdirSync(CACHE_DIR)) {
+      if (file.endsWith('.svg') && !outputMeta[file.slice(0, -4)]) {
+        unlinkSync(join(CACHE_DIR, file));
+        process.stdout.write(`[mermaid-cache] Pruned stale ${file}\n`);
+      }
+    }
+
+    // On failures keep the previous fingerprint so the next run retries the
+    // stale diagrams instead of treating them as up to date.
+    writeManifest(outputMeta, failed === 0 ? CONFIG_FINGERPRINT : prevFingerprint);
+    process.stdout.write(`[mermaid-cache] Done: ${rendered} rendered, ${cached} cached, ${failed} failed, ${Object.keys(outputMeta).length} total in ${Date.now() - startedAt}ms.\n`);
+    if (failed > 0) process.exitCode = 1;
+  } finally {
+    cleanupTmpDir();
+  }
 }
 
-function writeManifest(diagrams, fingerprint) {
-  if (!existsSync(DATA_DIR)) {
-    mkdirSync(DATA_DIR, { recursive: true });
-  }
+function getTmpDir() {
+  if (!TMP_DIR) TMP_DIR = mkdtempSync(join(tmpdir(), 'spacecraft-mermaid-'));
+  return TMP_DIR;
+}
 
-  const manifest = {
+function cleanupTmpDir() {
+  if (TMP_DIR) {
+    rmSync(TMP_DIR, { recursive: true, force: true });
+    TMP_DIR = null;
+  }
+}
+
+async function mapWithConcurrency(items, limit, mapper) {
+  const results = new Array(items.length);
+  let next = 0;
+  async function worker() {
+    while (next < items.length) {
+      const index = next++;
+      results[index] = await mapper(items[index], index);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return results;
+}
+
+function buildManifest(diagrams, fingerprint) {
+  return {
     meta: {
       mermaid_version: getMermaidVersion(),
       config_fingerprint: fingerprint || null,
-      generated_at: new Date().toISOString(),
       total: Object.keys(diagrams).length,
     },
     diagrams,
   };
+}
 
-  writeFileSync(MANIFEST_PATH, JSON.stringify(manifest, null, 2) + '\n', 'utf-8');
+function writeManifest(diagrams, fingerprint) {
+  writeJsonAtomic(MANIFEST_PATH, buildManifest(diagrams, fingerprint));
   process.stdout.write(`[mermaid-cache] Manifest written: ${MANIFEST_PATH}\n`);
 }
 
-main().catch(err => {
-  process.stderr.write(`[mermaid-cache] Error: ${err.stack}\n`);
-  process.exit(1);
-});
+export {
+  extractMermaidBlocks, walkDir, buildMermaidConfig, postProcessSvg, parseHex, hexLuminance,
+  darkVariant, themeUserColors, injectOriginGridlines,
+  computeFingerprint, buildManifest, CONFIG_FINGERPRINT, RENDERER_VERSION,
+};
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch(err => {
+    process.stderr.write(`[mermaid-cache] ERROR: ${err.stack}\n`);
+    process.exit(1);
+  });
+}
