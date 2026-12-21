@@ -319,7 +319,7 @@ palettes:
     light:
       "--bg-color": "#ffffff"
       "--text-color": "#020c13"
-      "--link-color": "#ff552a"   # ...
+      "--link-color": "#ff5e1f"   # ...
     dark:
       "--bg-color": "#2e3440"
       "--text-color": "#e6e6e6"

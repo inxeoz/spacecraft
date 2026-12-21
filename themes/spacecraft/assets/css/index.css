@@ -31,6 +31,9 @@
     /* Corner radius scale */
     --radius-sm: 4px;
     --radius-md: 6px;
+    --radius-lg: 12px;
+    --radius-xl: 20px;
+    --radius-full: 9999px;
 
     /* Default collapsed height of code blocks; responsive overrides below */
     --code-max-height: 32rem;
@@ -1489,7 +1492,7 @@ body[data-catalog-mode="fixed"] .posts-container .post-title-link {
     background: var(--code-bg);
     color: var(--secondary-text);
     border: 1px solid var(--border-color);
-    border-radius: 999px;
+    border-radius: var(--radius-full);
     padding: 0.2rem 0.55rem;
     font-size: 0.7rem;
     line-height: 1.4;
@@ -3343,7 +3346,7 @@ html {
   gap: 0.125rem;
   padding: 0.2rem;
   border: 1px solid var(--border-color);
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--code-bg);
 }
 .sbtn {
@@ -3355,7 +3358,7 @@ html {
   font: var(--font-weight-medium) 0.8rem/1 var(--font-body);
   min-height: 2rem;
   padding: 0.4rem 0.85rem;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
