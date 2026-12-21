@@ -28,13 +28,12 @@ This site is built with [Hugo](https://gohugo.io) using the [Spacecraft](https:/
   <div class="setting-row" data-testid="setting-row-theme">
     <div class="setting-label-wrap" data-testid="setting-label-wrap-theme">
       <span class="setting-label" data-testid="setting-label-theme">Theme</span>
-      <span class="setting-desc" data-testid="setting-desc-theme">Light, dark, follow system, or pick a color palette</span>
+      <span class="setting-desc" data-testid="setting-desc-theme">Light, dark, or follow the system.</span>
     </div>
-    <div class="setting-btns">
-      <button class="sbtn" id="sbtn-light"  data-testid="theme-light-btn"  onclick="__setSiteTheme('light')">Light</button>
-      <button class="sbtn" id="sbtn-dark"   data-testid="theme-dark-btn"   onclick="__setSiteTheme('dark')">Dark</button>
-      <button class="sbtn" id="sbtn-system" data-testid="theme-system-btn" onclick="__setSiteTheme('system')">System</button>
-      <button class="sbtn" id="sbtn-palette" data-testid="palette-more-btn" onclick="__togglePaletteDropdown()">More</button>
+    <div class="setting-btns" role="group" aria-label="Theme">
+      <button type="button" class="sbtn" id="sbtn-light"  data-action="theme" data-value="light"  aria-pressed="false" data-testid="theme-light-btn">Light</button>
+      <button type="button" class="sbtn" id="sbtn-dark"   data-action="theme" data-value="dark"   aria-pressed="false" data-testid="theme-dark-btn">Dark</button>
+      <button type="button" class="sbtn" id="sbtn-system" data-action="theme" data-value="system" aria-pressed="false" data-testid="theme-system-btn">System</button>
     </div>
   </div>
 
@@ -43,75 +42,63 @@ This site is built with [Hugo](https://gohugo.io) using the [Spacecraft](https:/
       <span class="setting-label" data-testid="setting-label-layout">Home Layout</span>
       <span class="setting-desc" data-testid="setting-desc-layout">Row list or card grid</span>
     </div>
-    <div class="setting-btns">
-      <button class="sbtn" id="sbtn-list" data-testid="layout-list-btn" onclick="__setSiteLayout('list')">List</button>
-      <button class="sbtn" id="sbtn-grid" data-testid="layout-grid-btn" onclick="__setSiteLayout('grid')">Grid</button>
+    <div class="setting-btns" role="group" aria-label="Home layout">
+      <button type="button" class="sbtn" id="sbtn-list" data-action="layout" data-value="list" aria-pressed="false" data-testid="layout-list-btn">List</button>
+      <button type="button" class="sbtn" id="sbtn-grid" data-action="layout" data-value="grid" aria-pressed="false" data-testid="layout-grid-btn">Grid</button>
     </div>
   </div>
 
 </div>
 
 <script>
-document.addEventListener('DOMContentLoaded', function () {
+(function () {
   var root = document.documentElement;
-  var themeKey  = 'theme';
-  var layoutKey = 'layout';
+  var panel = document.getElementById('site-settings-panel');
+  if (!panel) return;
 
-  function safeSet(k, v)    { try { sessionStorage.setItem(k, v); }    catch (_) {} }
-  function safeRemove(k)    { try { sessionStorage.removeItem(k); }     catch (_) {} }
-  function safeGet(k)       { try { return sessionStorage.getItem(k); } catch (_) { return null; } }
+  function safeGet(k)    { try { return sessionStorage.getItem(k); } catch (_) { return null; } }
+  function safeSet(k, v) { try { sessionStorage.setItem(k, v); } catch (_) {} }
+  function safeRemove(k) { try { sessionStorage.removeItem(k); } catch (_) {} }
 
-  /* ── active button state ── */
-  function refreshButtons() {
-    var theme  = root.getAttribute('data-theme');
-    var isList = root.classList.contains('list-layout');
-    var saved  = safeGet(themeKey);
-
-    document.querySelectorAll('.sbtn').forEach(function (b) { b.classList.remove('active'); });
-
-    if (saved === null) {
-      var el = document.getElementById('sbtn-system');
-      if (el) el.classList.add('active');
-    } else if (theme === 'dark') {
-      var el = document.getElementById('sbtn-dark');
-      if (el) el.classList.add('active');
+  function applyTheme(t) {
+    if (t === 'system') {
+      safeRemove('theme');
+      t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     } else {
-      var el = document.getElementById('sbtn-light');
-      if (el) el.classList.add('active');
+      safeSet('theme', t);
     }
+    root.setAttribute('data-theme', t);
+    var meta = document.querySelector('meta[name="color-scheme"]');
+    if (meta) meta.content = t;
+    if (window.updateThemeIcons) window.updateThemeIcons();
+  }
 
-    var layoutEl = document.getElementById(isList ? 'sbtn-list' : 'sbtn-grid');
-    if (layoutEl) layoutEl.classList.add('active');
+  function refreshButtons() {
+    var state = safeGet('theme') || 'system';
+    var isList = root.classList.contains('list-layout');
+    panel.querySelectorAll('.sbtn').forEach(function (b) {
+      var on = (b.dataset.action === 'theme' && b.dataset.value === state) ||
+               (b.dataset.action === 'layout' && b.dataset.value === (isList ? 'list' : 'grid'));
+      b.setAttribute('aria-pressed', String(on));
+      b.classList.toggle('active', on);
+    });
   }
   window.__refreshThemeButtons = refreshButtons;
 
-  /* ── theme setter ── */
-  window.__setSiteTheme = function (t) {
-    if (window.clearPalette) clearPalette();
-    if (t === 'system') {
-      safeRemove(themeKey);
-      var pref = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-      root.setAttribute('data-theme', pref);
-      if (window.updateThemeIcons) updateThemeIcons();
-    } else {
-      var current = root.getAttribute('data-theme');
-      if (current !== t) {
-        if (window.toggleTheme) toggleTheme();
-      } else {
-        safeSet(themeKey, t);
-        if (window.updateThemeIcons) updateThemeIcons();
-      }
-    }
-    refreshButtons();
-  };
-
-  /* ── layout setter ── */
+  window.__setSiteTheme = function (t) { applyTheme(t); refreshButtons(); };
   window.__setSiteLayout = function (l) {
     var isList = root.classList.contains('list-layout');
-    if ((l === 'list') !== isList && window.toggleLayout) toggleLayout();
+    if ((l === 'list') !== isList && window.toggleLayout) window.toggleLayout();
     refreshButtons();
   };
 
+  panel.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('button[data-action]') : null;
+    if (!b || !panel.contains(b)) return;
+    if (b.dataset.action === 'theme') window.__setSiteTheme(b.dataset.value);
+    else if (b.dataset.action === 'layout') window.__setSiteLayout(b.dataset.value);
+  });
+
   refreshButtons();
-});
+})();
 </script>
