@@ -1,0 +1,6 @@
+name = "spacecraft"
+description = "Hugo theme for the Spacecraft diary and docs site, with dark/light mode, pre-rendered Mermaid/KaTeX, and clean typography."
+license = "MIT"
+author = "Purushottam Singram"
+min_version = "0.132.0"
+features = ["blog", "diary", "docs"]

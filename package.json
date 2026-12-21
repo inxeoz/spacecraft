@@ -1,0 +1,11 @@
+{
+  "name": "spacecraft",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "setup": "npm --prefix themes/spacecraft install",
+    "dev": "npm run setup && node themes/spacecraft/scripts/render-mermaid-cache.mjs && node themes/spacecraft/scripts/render-katex-cache.mjs && hugo server",
+    "build:diagrams": "npm run setup && node themes/spacecraft/scripts/render-mermaid-cache.mjs && node themes/spacecraft/scripts/render-katex-cache.mjs",
+    "build": "npm run setup && node themes/spacecraft/scripts/render-mermaid-cache.mjs && node themes/spacecraft/scripts/render-katex-cache.mjs && hugo --minify"
+  }
+}
