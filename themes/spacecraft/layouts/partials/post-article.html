@@ -14,12 +14,12 @@
     <div class="post-meta" data-testid="post-meta">
       {{ if and (not $p.Date.IsZero) $o.showDate }}
       <time datetime="{{ $p.Date.Format "2006-01-02 15:04:05 MST" }}" data-testid="post-date">
-        {{ $p.Date.Format "02 Jan 2006" }}
+        {{ $p.Date.Format "2 Jan 2006" }}
       </time>
       {{ end }}
       {{ if $showLastmod }}
       <span>·</span>
-      <span data-testid="post-lastmod">Updated {{ $p.Lastmod.Format "02 Jan 2006" }}</span>
+      <span data-testid="post-lastmod">Updated {{ $p.Lastmod.Format "2 Jan 2006" }}</span>
       {{ end }}
       {{ if and $p.Site.Params.author.name $o.showAuthor }}
       {{ if or (and (not $p.Date.IsZero) $o.showDate) $showLastmod }}<span>·</span>{{ end }}
