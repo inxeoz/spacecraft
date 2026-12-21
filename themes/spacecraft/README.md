@@ -317,9 +317,10 @@ Palette values live in `data/color-schemes.yaml` in six blocks: `light`,
 palettes:
   spacecraft:
     light:
-      "--bg-color": "#ffffff"
-      "--text-color": "#020c13"
+      "--bg-color": "#faf9f7"
+      "--text-color": "#262626"
       "--link-color": "#ff5e1f"   # ...
+      "--link-text-color": "#b43c10"
     dark:
       "--bg-color": "#2e3440"
       "--text-color": "#e6e6e6"
