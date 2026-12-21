@@ -101,6 +101,7 @@ Expected: the line or state that shows success.
 - One page, one task. If the page passes 4000 words, split it and link the parts.
 - Link related pages at the end. Do not use tags as the only link between pages.
 - If the page describes one event, it is a diary post.
+- For a story in steps with media, see [Beat scrollytelling](docs/beats.md).
 
 ## Repo map
 

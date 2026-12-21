@@ -2944,7 +2944,7 @@ html {
 /* ═══════════════════════════════════════
    Image / Diagram Lightbox
    ═══════════════════════════════════════ */
-.post-content img:not(.post-cover-image):not(.post-hero-image),
+.post-content img:not(.post-cover-image):not(.post-hero-image):not(.beat-media),
 .mermaid-diagram svg {
     cursor: zoom-in;
 }
@@ -3341,4 +3341,207 @@ html {
     gap: 0.75rem;
   }
   .setting-btns { flex-wrap: wrap; justify-content: flex-start; }
+}
+
+/* Beat scrollytelling */
+.beats {
+  position: relative;
+  display: grid;
+  grid-template-columns: 5fr 3fr;
+  gap: var(--spacing-lg);
+  width: min(1400px, 96vw);
+  margin: var(--spacing-lg) calc((min(1400px, 96vw) - 100%) / -2);
+}
+.beats-panel {
+  grid-column: 1;
+  grid-row: 1;
+  position: sticky;
+  top: 90px;
+  height: calc(100vh - 90px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.beats-text {
+  grid-column: 2;
+  grid-row: 1;
+}
+.beats[data-side="right"] { grid-template-columns: 3fr 5fr; }
+.beats[data-side="right"] .beats-panel { grid-column: 2; }
+.beats[data-side="right"] .beats-text { grid-column: 1; }
+.beats-stack {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+}
+.beats-frames {
+  position: absolute;
+  inset: 0;
+}
+.beat-frame {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.6s ease-out;
+}
+.beat-frame.is-active { opacity: 1; }
+.beat-frame[data-matte] { background: var(--card-bg); }
+.beat-media {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.post-content .beats .beat-media {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  filter: none;
+  cursor: default;
+}
+.beat-media[data-matte] {
+  top: 0;
+  left: 0;
+  transform: none;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.beats-mode {
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--link-color);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+.beats-mode svg { display: block; }
+.beats-mode[hidden] { display: none; }
+.beats-mode:hover { background: var(--toc-hover-bg); }
+.beats-mode[aria-pressed="true"] {
+  color: var(--text-color);
+  background: var(--toc-hover-bg);
+}
+.beats-mode:focus-visible {
+  outline: 2px solid var(--link-color);
+  outline-offset: 2px;
+}
+.beat {
+  min-height: 75vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  padding: calc(50vh - 240px) 0 var(--spacing-lg);
+}
+.beat p {
+  font-size: clamp(1.1rem, 1.5vw, 1.45rem);
+  line-height: 1.65;
+  max-width: 42ch;
+  margin-bottom: 1.25rem;
+}
+.beat p:last-child { margin-bottom: 0; }
+.beat:last-child { padding-bottom: 50vh; }
+.beat-inline { display: none; margin: 0 0 var(--spacing-md); }
+.beat-inline .beat-media {
+  position: static;
+  transform: none;
+  width: 100%;
+  max-width: 100%;
+}
+.beat-inline .beat-media[data-matte] {
+  aspect-ratio: 16 / 9;
+  height: auto;
+}
+.beats[data-presentation] {
+  grid-template-columns: 1fr;
+  gap: 0;
+  width: 100%;
+  max-width: 100%;
+  margin: var(--spacing-lg) 0;
+}
+.beats[data-presentation] .beats-panel {
+  position: fixed;
+  top: var(--beats-header-h, 0px);
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  background: var(--bg-color);
+}
+.beats[data-presentation] .beats-stack {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+}
+.beats[data-presentation] .beats-frames { display: block; }
+.beats[data-presentation] .beat-media {
+  top: 0;
+  left: 0;
+  transform: none;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+/* Keep the track in the layout. display:none would remove its height and
+   stop scroll tracking from selecting a beat. */
+.beats[data-presentation] .beats-text {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (max-width: 1200px) {
+  .beats {
+    grid-template-columns: 1fr;
+    gap: var(--spacing-md);
+    width: auto;
+    max-width: 900px;
+    margin: var(--spacing-lg) auto;
+  }
+  .beats[data-side="right"] { grid-template-columns: 1fr; }
+  .beats-panel,
+  .beats[data-side="right"] .beats-panel { grid-column: 1; grid-row: 1; }
+  .beats-text,
+  .beats[data-side="right"] .beats-text { grid-column: 1; grid-row: 1; }
+  .beats-panel {
+    display: block;
+    position: sticky;
+    top: 8px;
+    height: auto;
+    z-index: 10;
+    pointer-events: none;
+  }
+  .beats-stack { aspect-ratio: auto; }
+  .beats-frames { display: none; }
+  .beat { min-height: auto; padding: 0 0 var(--spacing-lg); }
+  .beat:first-child { justify-content: flex-start; padding-top: 0; }
+  .beat:last-child { padding-bottom: var(--spacing-md); }
+  .beat-inline { display: block; }
+  .beats[data-presentation] .beats-panel { display: flex; }
+  .beats[data-presentation] .beats-text { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .beat-frame { transition: none; }
 }

@@ -47,6 +47,12 @@ window.__SPACEBOY__ = {
 <script src="{{ $tableResize.RelPermalink }}" integrity="{{ $tableResize.Data.Integrity }}" defer></script>
 {{- end }}
 
+{{- /* beats.js on pages that use the beats shortcodes */ -}}
+{{- if .Store.Get "hasBeats" }}
+{{ $beats := resources.Get "js/beats.js" | minify | fingerprint }}
+<script src="{{ $beats.RelPermalink }}" integrity="{{ $beats.Data.Integrity }}" defer></script>
+{{- end }}
+
 {{- /* toc.js on pages that have headings (for mobile TOC toggle + desktop TOC sync) */ -}}
 {{- if .TableOfContents }}
 {{ $toc := resources.Get "js/toc.js" | minify | fingerprint }}

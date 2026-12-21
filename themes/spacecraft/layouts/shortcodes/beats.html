@@ -1,0 +1,14 @@
+{{- .Page.Store.Set "hasBeats" true -}}
+<div class="beats" data-beats data-testid="beats"
+  {{ with .Get "id" }}id="beats-{{ . }}"{{ end }}
+  data-side="{{ .Get "side" | default "left" }}"
+  {{ if ne (.Get "presentation") "false" }}data-presentation-available{{ end }}>
+  <div class="beats-panel" data-beats-panel>
+    <div class="beats-stack" data-beats-stack>
+      <div class="beats-frames" data-beats-frames aria-hidden="true"></div>
+    </div>
+  </div>
+  {{- /* .Inner already contains rendered beat shortcode HTML. A second
+         markdownify pass would corrupt attributes with quoted values. */ -}}
+  <div class="beats-text" data-beats-text>{{ .Inner }}</div>
+</div>

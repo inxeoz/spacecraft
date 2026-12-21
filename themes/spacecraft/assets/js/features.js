@@ -137,7 +137,7 @@ function initLightbox() {
   document.addEventListener('click', function(e) {
     if (closest(e.target, '.lightbox-overlay')) return;
     var img = closest(e.target, '.post-content img');
-    if (img && !closest(img, 'a') && !img.classList.contains('post-cover-image') && !img.classList.contains('post-hero-image')) {
+    if (img && !closest(img, 'a') && !img.classList.contains('post-cover-image') && !img.classList.contains('post-hero-image') && !img.classList.contains('beat-media')) {
       openLightbox(img.cloneNode(true));
       return;
     }

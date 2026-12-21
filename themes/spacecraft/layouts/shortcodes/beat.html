@@ -1,0 +1,8 @@
+<div class="beat" id="beat-{{ .Get "id" }}" data-beat="{{ .Get "id" }}"
+  data-media="{{ .Get "media" }}"
+  {{ with .Get "poster" }}data-poster="{{ . }}"{{ end }}
+  {{ with .Get "matte" }}data-matte="{{ . }}"{{ end }}
+  {{ with .Get "title" }}data-title="{{ . }}"{{ end }}
+  data-testid="beat">
+  {{ .Inner | markdownify }}
+</div>
