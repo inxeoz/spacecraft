@@ -38,7 +38,7 @@ Do not set `type` in front matter. A new top-level folder must be in
 - Let order set the story. Do not number beats.
 - Use a unique `id` on every beat in the site.
 - Start a local media path with `/`. The file must exist under `static/`. For a remote file, use `http://` or `https://`.
-- Give every video a poster.
+- Use an image, an animated GIF, or a video (`mp4`, `webm`, `mov`). Give every video a poster. A GIF can use `poster` for a still frame.
 - Put prose on its own lines between the open and close tags. A blank line before the prose makes the Markdown easy to read.
 - Keep inline HTML simple and trusted. The site uses `unsafe = true`.
 

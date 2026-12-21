@@ -38,6 +38,8 @@ theme = "spacecraft"  # one site for diary and docs; follows the OS light/dark p
   # Thumbnails: global default (per-file can override with showThumbnailInList/Catalog)
   showThumbnailInList = true
   showThumbnailInCatalog = true
+  # Catalog cards: "dynamic" packs cards by content height, "fixed" uses equal-size cards.
+  catalogMode = "dynamic"
   # Required: Author info (displayed in posts)
   enableCopyCode = true
   lazyImage = true

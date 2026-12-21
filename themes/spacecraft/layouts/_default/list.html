@@ -2,7 +2,7 @@
 <html lang="{{ .Site.Language.Lang }}" prefix="og: http://ogp.me/ns#">
 {{ partial "head.html" . }}
 
-<body>
+<body data-catalog-mode="{{ .Site.Params.catalogMode | default "dynamic" }}">
   {{ partial "header.html" . }}
   <div class="container" data-testid="list-container">
     <div class="main-content-section" data-testid="list-content-section">

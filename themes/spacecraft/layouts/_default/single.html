@@ -2,7 +2,7 @@
 <html lang="{{ .Site.Language.Lang }}" prefix="og: http://ogp.me/ns#">
 {{ partial "head.html" . }}
 
-<body class="post-page">
+<body class="post-page" data-catalog-mode="{{ .Site.Params.catalogMode | default "dynamic" }}">
   {{ $viewMode := .Param "viewMode" }}
   {{ $d := dict }}
   {{ if eq $viewMode "goofy" }}

@@ -1,6 +1,6 @@
 {{- $p := .ctx -}}
 {{- $o := .opts -}}
-<article class="post" id="article"{{ if $o.dropCap }} data-drop-cap{{ end }}{{ if $o.numberedHeadings }} data-numbered-headings{{ end }}{{ if $o.justify }} data-justify{{ end }}{{ if $o.imageFullBleed }} data-full-bleed{{ end }} data-testid="post-article">
+<article class="post" id="article"{{ if $o.dropCap }} data-drop-cap{{ end }}{{ if $o.numberedHeadings }} data-numbered-headings{{ end }}{{ if $o.justify }} data-justify{{ end }}{{ if $o.imageFullBleed }} data-full-bleed{{ end }}{{ if $p.Param "centerHeader" }} data-center-header{{ end }} data-testid="post-article">
   {{ with $p.Params.coverImage }}<img src="{{ . }}" class="post-cover-image" alt="{{ $p.Title }}" loading="lazy">{{ end }}
   {{ with $p.Params.heroImage }}<img src="{{ . }}" class="post-hero-image" alt="{{ $p.Title }}" loading="lazy">{{ end }}
 

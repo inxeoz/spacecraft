@@ -136,6 +136,15 @@ test('side="right" passes and an invalid side fails', () => {
   });
 });
 
+test('GIF media needs no poster and accepts a still poster', () => {
+  withStatic(['media/loop.gif', 'media/loop-poster.jpg'], staticDir => {
+    for (const poster of ['', ' poster="/media/loop-poster.jpg"']) {
+      const markdown = `{{< beats >}}\n{{< beat id="loop" media="/media/loop.gif"${poster} >}}\n{{< /beat >}}\n{{< /beats >}}\n`;
+      assert.deepEqual(parseBeats(markdown, FILE, staticDir).errors, []);
+    }
+  });
+});
+
 test('formatError uses the beat id when present', () => {
   assert.equal(
     formatError({ file: FILE, line: 4, beat: 'first', message: 'duplicate beat id' }),

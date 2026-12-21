@@ -28,6 +28,17 @@
     return /\.(mp4|webm|mov)(\?.*)?$/i.test(src || '');
   }
 
+  function isGif(src) {
+    return /\.gif(\?.*)?$/i.test(src || '');
+  }
+
+  function syncGif(node, active) {
+    var gifSrc = node.getAttribute('data-gif-src');
+    if (!gifSrc) return;
+    var target = active ? gifSrc : node.getAttribute('data-gif-still');
+    if (target && node.getAttribute('src') !== target) node.src = target;
+  }
+
   function makeMedia(beat, inline) {
     var src = beat.getAttribute('data-media') || '';
     var label = beat.getAttribute('data-title') || '';
@@ -52,6 +63,14 @@
     } else {
       node.loading = 'lazy';
       node.decoding = 'async';
+      if (isGif(src)) {
+        var still = beat.getAttribute('data-poster');
+        if (still) {
+          node.setAttribute('data-gif-src', src);
+          node.setAttribute('data-gif-still', still);
+          src = still;
+        }
+      }
     }
     node.src = src;
     return node;
@@ -119,6 +138,12 @@
         [].forEach.call(item.beat.querySelectorAll('video'), function (video) {
           if (active && !DESKTOP.matches && video.paused) video.play().catch(function () {});
           else if (!video.paused) video.pause();
+        });
+        [].forEach.call(item.frame.querySelectorAll('img[data-gif-src]'), function (img) {
+          syncGif(img, active);
+        });
+        [].forEach.call(item.beat.querySelectorAll('img[data-gif-src]'), function (img) {
+          syncGif(img, active);
         });
       });
       state.active = next;

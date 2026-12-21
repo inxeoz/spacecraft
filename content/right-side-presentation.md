@@ -4,6 +4,7 @@ date: 2026-12-21
 draft: false
 tags: ["hugo", "example", "presentation"]
 viewMode: media
+centerHeader: true
 ---
 
 This post shows the reverse layout. The prose sits on the left, and the presentation media sits on the right.
@@ -31,6 +32,14 @@ The order of the blocks sets the order of the story. Do not type a number in the
 Open the page and scroll. The active image changes with the active paragraph.
 
 Press the presentation icon in the header. The prose disappears, and the media fills the area below the header. Scrolling still selects the active image.
+
+{{< /beat >}}
+
+{{< beat id="right-loop" media="/media/right-side-presentation/04-loop.gif" poster="/media/right-side-presentation/04-loop-poster.jpg" title="Animated GIF frame" >}}
+
+A GIF works in the same shortcode. The site shows the still frame while this beat is inactive.
+
+When the beat becomes active, the GIF plays. Use a poster to keep inactive frames still.
 
 {{< /beat >}}
 
