@@ -1,3 +1,7 @@
+---
+draft: true
+---
+
 # Building a Self-Hosted Live Repo Stats Dashboard with Cloudflare Tunnel, Nginx, Google OAuth, and systemd
 
 A complete walkthrough for exposing local git repository statistics to selected colleagues over the internet — no public IP, no VPS, no port forwarding, and no third-party SaaS.
