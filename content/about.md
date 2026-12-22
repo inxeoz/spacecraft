@@ -40,11 +40,12 @@ This site is built with [Hugo](https://gohugo.io) using the [Spacecraft](https:/
   <div class="setting-row" data-testid="setting-row-layout">
     <div class="setting-label-wrap" data-testid="setting-label-wrap-layout">
       <span class="setting-label" data-testid="setting-label-layout">Home Layout</span>
-      <span class="setting-desc" data-testid="setting-desc-layout">Row list or card grid</span>
+      <span class="setting-desc" data-testid="setting-desc-layout">Card grid, clean grid, or row list</span>
     </div>
     <div class="setting-btns" role="group" aria-label="Home layout">
-      <button type="button" class="sbtn" id="sbtn-list" data-action="layout" data-value="list" aria-pressed="false" data-testid="layout-list-btn">List</button>
+      <button type="button" class="sbtn" id="sbtn-clean" data-action="layout" data-value="clean" aria-pressed="false" data-testid="layout-clean-btn">Clean Grid</button>
       <button type="button" class="sbtn" id="sbtn-grid" data-action="layout" data-value="grid" aria-pressed="false" data-testid="layout-grid-btn">Grid</button>
+      <button type="button" class="sbtn" id="sbtn-list" data-action="layout" data-value="list" aria-pressed="false" data-testid="layout-list-btn">List</button>
     </div>
   </div>
 
@@ -75,10 +76,10 @@ This site is built with [Hugo](https://gohugo.io) using the [Spacecraft](https:/
 
   function refreshButtons() {
     var state = safeGet('theme') || 'system';
-    var isList = root.classList.contains('list-layout');
+    var layout = root.getAttribute('data-catalog-layout') || 'grid';
     panel.querySelectorAll('.sbtn').forEach(function (b) {
       var on = (b.dataset.action === 'theme' && b.dataset.value === state) ||
-               (b.dataset.action === 'layout' && b.dataset.value === (isList ? 'list' : 'grid'));
+               (b.dataset.action === 'layout' && b.dataset.value === layout);
       b.setAttribute('aria-pressed', String(on));
       b.classList.toggle('active', on);
     });
@@ -87,8 +88,7 @@ This site is built with [Hugo](https://gohugo.io) using the [Spacecraft](https:/
 
   window.__setSiteTheme = function (t) { applyTheme(t); refreshButtons(); };
   window.__setSiteLayout = function (l) {
-    var isList = root.classList.contains('list-layout');
-    if ((l === 'list') !== isList && window.toggleLayout) window.toggleLayout();
+    if (window.setCatalogLayout) window.setCatalogLayout(l);
     refreshButtons();
   };
 

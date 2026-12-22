@@ -53,8 +53,32 @@
     swapIcons('theme-toggle', '.moon-icon', '.sun-icon', root.getAttribute('data-theme') === 'dark');
   }
 
+  var LAYOUT_MODES = [
+    { id: 'clean', label: 'Clean grid', icon: '.clean-grid-icon' },
+    { id: 'grid', label: 'Grid', icon: '.grid-icon' },
+    { id: 'list', label: 'Row list', icon: '.list-icon' }
+  ];
+
+  function getCatalogLayout() {
+    var mode = root.getAttribute('data-catalog-layout');
+    for (var i = 0; i < LAYOUT_MODES.length; i++) {
+      if (LAYOUT_MODES[i].id === mode) return LAYOUT_MODES[i];
+    }
+    return LAYOUT_MODES[0];
+  }
+
   function updateLayoutIcons() {
-    swapIcons('layout-toggle', '.grid-icon', '.list-icon', root.classList.contains('list-layout'));
+    var btn = document.getElementById('layout-toggle');
+    if (!btn) return;
+    var current = getCatalogLayout();
+    var next = LAYOUT_MODES[(LAYOUT_MODES.indexOf(current) + 1) % LAYOUT_MODES.length];
+    var label = 'Catalog layout: ' + current.label + '. Switch to ' + next.label;
+    btn.title = label;
+    btn.setAttribute('aria-label', label);
+    LAYOUT_MODES.forEach(function(mode) {
+      var icon = btn.querySelector(mode.icon);
+      if (icon) icon.style.display = mode.id === current.id ? 'inline' : 'none';
+    });
   }
 
   function updateTocIcons() {
@@ -74,10 +98,25 @@
     updateThemeIcons();
   };
 
+  window.getCatalogLayout = function() {
+    return getCatalogLayout().id;
+  };
+
+  window.setCatalogLayout = function(mode) {
+    for (var i = 0; i < LAYOUT_MODES.length; i++) {
+      if (LAYOUT_MODES[i].id !== mode) continue;
+      root.setAttribute('data-catalog-layout', mode);
+      safeSet('layout', mode);
+      updateLayoutIcons();
+      if (window.__refreshThemeButtons) window.__refreshThemeButtons();
+      return;
+    }
+  };
+
   window.toggleLayout = function() {
-    var isList = root.classList.toggle('list-layout');
-    safeSet('layout', isList ? 'list' : 'grid');
-    updateLayoutIcons();
+    var current = getCatalogLayout();
+    var next = LAYOUT_MODES[(LAYOUT_MODES.indexOf(current) + 1) % LAYOUT_MODES.length];
+    window.setCatalogLayout(next.id);
   };
 
   window.toggleToc = function() {

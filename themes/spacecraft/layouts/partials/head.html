@@ -7,7 +7,7 @@
   <meta name="HandheldFriendly" content="True" />
   <meta name="MobileOptimized" content="320" />
   <meta name="color-scheme" content="light dark" />
-  <script>try{var __t=sessionStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',__t);document.querySelector('meta[name="color-scheme"]').content=__t;if(sessionStorage.getItem('layout')==='list')document.documentElement.classList.add('list-layout');if(sessionStorage.getItem('toc')==='hide')document.documentElement.classList.add('toc-hidden')}catch(e){}</script>
+  <script>try{var __t=sessionStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',__t);document.querySelector('meta[name="color-scheme"]').content=__t;var __l=sessionStorage.getItem('layout');document.documentElement.setAttribute('data-catalog-layout',(__l==='clean'||__l==='grid'||__l==='list')?__l:'{{ .Site.Params.defaultCatalogLayout | default "grid" }}');if(sessionStorage.getItem('toc')==='hide')document.documentElement.classList.add('toc-hidden')}catch(e){}</script>
   <meta name="author" content="{{ .Site.Params.author.name }}" />
   <meta property="og:url" content="{{ .Permalink }}" />
   <link rel="canonical" href="{{ .Permalink }}" />

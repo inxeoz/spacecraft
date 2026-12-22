@@ -40,6 +40,10 @@ theme = "spacecraft"  # one site for diary and docs; follows the OS light/dark p
   showThumbnailInCatalog = true
   # Catalog cards: "dynamic" packs cards by content height, "fixed" uses equal-size cards.
   catalogMode = "dynamic"
+  # Default catalog layout: "clean" (clean grid), "grid" (cards), or "list" (rows).
+  defaultCatalogLayout = "clean"
+  # Show the catalog layout toggle (clean grid, grid, row list) in the header.
+  enableLayoutToggle = true
   # Required: Author info (displayed in posts)
   enableCopyCode = true
   lazyImage = true
