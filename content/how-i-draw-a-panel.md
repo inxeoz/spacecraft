@@ -1,7 +1,7 @@
 ---
 title: "How I draw one comic panel"
 date: 2026-12-21
-draft: false
+draft: true
 tags: ["comic", "drawing", "process"]
 categories: ["Life"]
 viewMode: media

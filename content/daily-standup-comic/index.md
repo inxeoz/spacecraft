@@ -1,7 +1,7 @@
 ---
 title: "The Daily Standup"
 date: 2026-05-29
-draft: false
+draft: true
 tags: ["comic", "humor", "programming", "work"]
 categories: ["Life"]
 show-title: false

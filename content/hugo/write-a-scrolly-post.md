@@ -1,7 +1,7 @@
 ---
 title: "Write a scrollytelling post in Hugo"
 date: 2026-12-21
-draft: false
+draft: true
 tags: ["hugo", "writing"]
 viewMode: media
 ---
