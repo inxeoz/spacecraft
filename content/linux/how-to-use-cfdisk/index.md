@@ -207,4 +207,4 @@ to verify the created partitions.
 
 Next : Mount partitions 
 
->  [/posts/tech/installing-archlinux#step5](/posts/tech/installing-archlinux#step5)
+>  [/linux/installing-archlinux#step5](/linux/installing-archlinux#step5)
