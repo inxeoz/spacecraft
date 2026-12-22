@@ -1,4 +1,6 @@
 public/
+
+.github
 node_modules/
 .hugo_build.lock
 resources/_gen/
