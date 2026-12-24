@@ -7,7 +7,7 @@ categories: ["Tech"]
 viewMode: docs
 # showToc: true
 ---
-
+![sum-of-series](sum-of-series-poster.svg)
 
 ### Introduction: The Engine Behind Every Sum Formula
 If you have ever memorized formulas like \( \frac{n(n+1)}{2} \) or \( \frac{n(n+1)(2n+1)}{6} \), you might have wondered: *"Where do these actually come from?"*
