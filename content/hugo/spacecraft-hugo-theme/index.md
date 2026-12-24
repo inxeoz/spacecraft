@@ -7,6 +7,7 @@ categories: ["Tech"]
 showToc: True
 viewMode: docs
 ---
+![Spacecraft](spacecraft.svg)
 
 This page describes the spacecraft theme as this repository implements it now. The theme lives in `themes/spacecraft/`. The site config lives in `hugo.toml` at the site root. One Hugo site holds both the diary and the technical docs.
 
