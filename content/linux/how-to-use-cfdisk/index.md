@@ -8,7 +8,7 @@ viewMode: docs
 lightbox: true
 ---
 
-
+![cfdisk](cfdisk.svg)
 
 
 In this guide, we will create two partitions:
