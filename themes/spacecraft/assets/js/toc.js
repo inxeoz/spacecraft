@@ -2,7 +2,10 @@
   var tocIndexCache = new Map();
 
   function initTableOfContents() {
-    var headerOffset = window.__sbUtils.headerOffset;
+    var U = window.__sbUtils;
+    function currentHeaderOffset() {
+      return U ? U.headerOffset : (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-offset-default')) || 0);
+    }
     var mainTocNav = document.getElementById('toc-nav');
     var subTocNav = document.getElementById('toc-sub-nav');
 
@@ -49,8 +52,9 @@
 
     // ── Active index ──
     function getActiveIndex() {
+      var offset = currentHeaderOffset();
       for (var i = headings.length - 1; i >= 0; i--) {
-        if (headings[i].el.getBoundingClientRect().top <= headerOffset) return i;
+        if (headings[i].el.getBoundingClientRect().top <= offset) return i;
       }
       return 0;
     }
@@ -162,6 +166,7 @@
           var li = document.createElement('li');
           var link = document.createElement('a');
           link.setAttribute('href', '#' + h.id);
+          link.setAttribute('data-testid', 'toc-sub-link');
           link.setAttribute('data-level', String(h.level > 5 ? 5 : h.level));
           link.textContent = h.text;
           li.appendChild(link);
@@ -233,12 +238,20 @@
     setupSmoothScroll(mainTocNav);
     setupSmoothScroll(subTocNav);
 
-    // ── IntersectionObserver ──
     if (window.IntersectionObserver) {
-      var tocObs = new IntersectionObserver(function() { updateBoth(); }, { rootMargin: '-' + headerOffset + 'px 0px -75% 0px' });
-      headings.forEach(function(h) { tocObs.observe(h.el); });
+      var tocObs = null;
+      var lastObservedOffset = null;
+      function setupObserver() {
+        var offset = currentHeaderOffset();
+        if (tocObs && offset === lastObservedOffset) return;
+        lastObservedOffset = offset;
+        if (tocObs) tocObs.disconnect();
+        tocObs = new IntersectionObserver(function() { updateBoth(); }, { rootMargin: '-' + offset + 'px 0px -75% 0px' });
+        headings.forEach(function(h) { tocObs.observe(h.el); });
+      }
+      setupObserver();
+      if (U) U.onResize(setupObserver);
     } else {
-      var U = window.__sbUtils;
       if (U) U.onScroll(updateBoth);
     }
 

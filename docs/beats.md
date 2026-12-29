@@ -52,7 +52,6 @@ title: "A short title"
 date: 2026-12-21
 draft: true
 tags: ["example"]
-viewMode: media
 ---
 
 {{< beats id="example" >}}

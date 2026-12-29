@@ -28,12 +28,11 @@ function initCopyCode() {
   });
 }
 
-function initLazyImages() {
+function initNativeLazyImages() {
   if (!S.lazyImage) return;
-  var articleEl = document.getElementById('article');
-  if (typeof LazyLoad !== 'undefined' && articleEl) {
-    new LazyLoad({ container: articleEl });
-  }
+  document.querySelectorAll('.post-content img, .post-card img').forEach(function(img) {
+    if (!img.hasAttribute('loading')) img.setAttribute('loading', 'lazy');
+  });
 }
 
 function initProgressBar() {
@@ -60,7 +59,8 @@ function initBackToTop() {
     else backToTop.setAttribute('hidden', '');
   });
   backToTop.addEventListener('click', function() {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
   });
 }
 
@@ -71,6 +71,7 @@ function initHeadingAnchors(content) {
       var anchor = document.createElement('a');
       anchor.className = 'heading-anchor';
       anchor.href = '#' + h.id;
+      anchor.setAttribute('data-testid', 'heading-anchor');
       anchor.setAttribute('aria-hidden', 'true');
       anchor.setAttribute('tabindex', '-1');
       anchor.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>';
@@ -107,7 +108,9 @@ function initShare() {
 
 function initLightbox() {
   var lightbox = null;
+  var closeBtn = null;
   var lastLightboxFocus = null;
+  var addedTabIndex = false;
 
   closeLightbox = function() {
     if (!lightbox || !lightbox.open) return;
@@ -115,11 +118,23 @@ function initLightbox() {
   };
 
   function onLightboxClose() {
-    if (lastLightboxFocus && lastLightboxFocus.focus) lastLightboxFocus.focus();
+    if (lastLightboxFocus && document.contains(lastLightboxFocus)) {
+      if (addedTabIndex) lastLightboxFocus.removeAttribute('tabindex');
+      if (lastLightboxFocus.focus) lastLightboxFocus.focus();
+    }
     lastLightboxFocus = null;
+    addedTabIndex = false;
   }
 
-  function openLightbox(node) {
+  function makeFocusable(el) {
+    addedTabIndex = false;
+    if (!el || el === document.body) return;
+    if (el.hasAttribute('tabindex') || /^(A|BUTTON|INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) return;
+    el.tabIndex = -1;
+    addedTabIndex = true;
+  }
+
+  function openLightbox(node, trigger) {
     if (!lightbox) {
       lightbox = document.createElement('dialog');
       lightbox.className = 'lightbox-overlay';
@@ -127,24 +142,32 @@ function initLightbox() {
       lightbox.setAttribute('data-testid', 'lightbox');
       lightbox.addEventListener('click', closeLightbox);
       lightbox.addEventListener('close', onLightboxClose);
+      closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.className = 'lightbox-close';
+      closeBtn.setAttribute('aria-label', 'Close image viewer');
+      closeBtn.setAttribute('data-testid', 'lightbox-close');
+      closeBtn.textContent = '\u00d7';
       document.body.appendChild(lightbox);
     }
-    lastLightboxFocus = document.activeElement;
-    lightbox.replaceChildren(node);
+    lastLightboxFocus = trigger || document.activeElement;
+    makeFocusable(lastLightboxFocus);
+    lightbox.replaceChildren(node, closeBtn);
     if (!lightbox.open) lightbox.showModal();
+    closeBtn.focus();
   }
 
   document.addEventListener('click', function(e) {
     if (closest(e.target, '.lightbox-overlay')) return;
     var img = closest(e.target, '.post-content img');
     if (img && !closest(img, 'a') && !img.classList.contains('post-cover-image') && !img.classList.contains('post-hero-image') && !img.classList.contains('beat-media')) {
-      openLightbox(img.cloneNode(true));
+      openLightbox(img.cloneNode(true), img);
       return;
     }
     var diagram = closest(e.target, '.mermaid-diagram');
     if (diagram) {
       var svg = diagram.querySelector('svg');
-      if (svg) openLightbox(svg.cloneNode(true));
+      if (svg) openLightbox(svg.cloneNode(true), diagram);
     }
   });
 }
@@ -296,8 +319,7 @@ function initKeyboardShortcuts() {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     var t = e.target;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
-    var modal = document.getElementById('search-modal');
-    if (modal && modal.open) return;
+    if (document.querySelector('dialog[open]')) return;
 
     if (e.key === '?') {
       e.preventDefault();
@@ -315,7 +337,7 @@ function initFeatures() {
   if (S.enableCopyCode && !S.legacyMode) initCopyCode();
   if (S.legacyMode) return;
 
-  initLazyImages();
+  initNativeLazyImages();
   initProgressBar();
   initBackToTop();
 

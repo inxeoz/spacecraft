@@ -5,7 +5,7 @@
       // DON'T EDIT BELOW THIS LINE
       var d = document,
         s = d.createElement("script");
-      s.src = "https://{{ .Site.Params.disqus }}.disqus.com/embed.js";
+      s.src = {{ printf "https://%s.disqus.com/embed.js" .Site.Params.disqus | jsonify | safeJS }};
       s.setAttribute("data-timestamp", +new Date());
       (d.head || d.body).appendChild(s);
     })();

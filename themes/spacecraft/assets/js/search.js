@@ -27,6 +27,7 @@
     var searchDebounce = null;
     var searchCallbacks = [];
     var activeIdx = -1;
+    var resultSeq = 0;
     var indexUrl = (S.staticPrefix || '') + '/index.json';
 
     var recentDataEl = document.getElementById('search-recent-data');
@@ -46,6 +47,7 @@
       var link = document.createElement('a');
       link.className = 'search-result-item';
       link.setAttribute('href', asText(item.url) || '#');
+      link.id = 'search-result-' + (++resultSeq);
       link.setAttribute('role', 'option');
       link.setAttribute('aria-selected', 'false');
       link.setAttribute('data-testid', 'search-result');
@@ -85,11 +87,18 @@
       return link;
     }
 
+    function clearActive() {
+      activeIdx = -1;
+      searchInput.removeAttribute('aria-activedescendant');
+      searchInput.setAttribute('aria-expanded', 'false');
+    }
+
     function renderResultList(items, target, clear) {
       var container = target || searchResults;
       if (clear !== false) container.textContent = '';
       items.forEach(function(item) { container.appendChild(buildResultItem(item)); });
-      activeIdx = -1;
+      clearActive();
+      if (items.length) searchInput.setAttribute('aria-expanded', 'true');
     }
 
     function setMessage(className, message) {
@@ -98,7 +107,7 @@
       p.className = className;
       p.textContent = message;
       searchResults.appendChild(p);
-      activeIdx = -1;
+      clearActive();
     }
 
     function showIdle() {
@@ -106,6 +115,8 @@
       if (recentItems.length) {
         var recent = document.createElement('div');
         recent.className = 'search-recent';
+        recent.setAttribute('role', 'group');
+        recent.setAttribute('aria-label', 'Recent posts');
         recent.setAttribute('data-testid', 'search-recent');
         var title = document.createElement('p');
         title.className = 'search-recent-title';
@@ -114,8 +125,10 @@
         recent.appendChild(title);
         renderResultList(recentItems, recent, false);
         searchResults.appendChild(recent);
+        searchInput.setAttribute('aria-expanded', 'true');
+      } else {
+        clearActive();
       }
-      activeIdx = -1;
     }
 
     function showError() {
@@ -131,17 +144,22 @@
       strong.textContent = query;
       p.appendChild(strong);
       searchResults.appendChild(p);
-      activeIdx = -1;
+      clearActive();
     }
 
     function setActive(idx) {
       var items = searchResults.querySelectorAll('.search-result-item');
       if (!items.length) return;
-      if (activeIdx >= 0 && items[activeIdx]) items[activeIdx].setAttribute('aria-selected', 'false');
+      if (activeIdx >= 0 && items[activeIdx]) {
+        items[activeIdx].classList.remove('is-active');
+        items[activeIdx].setAttribute('aria-selected', 'false');
+      }
       activeIdx = Math.max(0, Math.min(idx, items.length - 1));
       var el = items[activeIdx];
       if (el) {
+        el.classList.add('is-active');
         el.setAttribute('aria-selected', 'true');
+        searchInput.setAttribute('aria-activedescendant', el.id);
         el.scrollIntoView({ block: 'nearest' });
       }
     }
@@ -228,7 +246,6 @@
     searchModal.addEventListener('close', function() {
       searchInput.value = '';
       showIdle();
-      activeIdx = -1;
       if (searchToggle) searchToggle.focus();
     });
 
@@ -241,7 +258,7 @@
         e.preventDefault();
         if (searchModal.open) closeSearch(); else openSearch();
       }
-      if (searchModal.open) {
+      if (searchModal.open && document.activeElement === searchInput) {
         if (e.key === 'ArrowDown') { e.preventDefault(); setActive(activeIdx + 1); }
         if (e.key === 'ArrowUp') { e.preventDefault(); setActive(activeIdx - 1); }
         if (e.key === 'Enter') {

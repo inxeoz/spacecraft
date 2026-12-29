@@ -4,14 +4,14 @@
 {{- if eq $fuseCDN "https://cdn.jsdelivr.net/npm/fuse.js@7.0.0/dist/fuse.min.js" }}
   {{- $fuseSRI = "sha384-PCSoOZTpbkikBEtd/+uV3WNdc676i9KUf01KOA8CnJotvlx8rRrETbDuwdjqTYvt" }}
 {{- end }}
-{{- $useLazy := and .Site.Params.lazyImage (not .IsHome) }}
 {{- $enableSearch := ne .Site.Params.enableSearch false }}
 {{- $enableTableResize := ne .Site.Params.enableTableResize false }}
 <script>
 window.__SPACEBOY__ = {
   enableCopyCode: {{ ne .Site.Params.enableCopyCode false }},
   legacyMode: {{ .Site.Params.legacyMode | default false }},
-  lazyImage: {{ $useLazy }},
+  lazyImage: {{ and (ne .Site.Params.lazyImage false) (not .IsHome) }},
+  catalogLayouts: {{ .Site.Params.catalogLayouts | default (slice "clean" "grid" "list") | jsonify | safeJS }},
   enableSearch: {{ $enableSearch }},
   enableTableResize: {{ $enableTableResize }},
   fuseJSLocal: {{ default "" .Site.Params.fuseJSLocal | jsonify | safeJS }},
@@ -24,17 +24,8 @@ window.__SPACEBOY__ = {
 {{ $utils := resources.Get "js/utils.js" }}
 {{ $features := resources.Get "js/features.js" }}
 {{ $theme := resources.Get "js/theme.js" }}
-{{ $coreFiles := slice $utils }}
-{{- if $useLazy }}
-{{ $lazyload := resources.Get "js/lazyload.js" }}
-{{ $coreFiles = $coreFiles | append $lazyload }}
-{{- end }}
-{{ $coreFiles = $coreFiles | append $features | append $theme }}
-{{- /* Distinct target names keep Hugo's resource cache from reusing one
-       variant's bundle for the other. */ -}}
-{{- $coreName := "js/theme-core.js" }}
-{{- if not $useLazy }}{{ $coreName = "js/theme-core-no-lazy.js" }}{{ end }}
-{{ $core := $coreFiles | resources.Concat $coreName | minify | fingerprint }}
+{{ $coreFiles := slice $utils $features $theme }}
+{{ $core := $coreFiles | resources.Concat "js/theme-core.js" | minify | fingerprint }}
 <script src="{{ $core.RelPermalink }}" integrity="{{ $core.Data.Integrity }}" defer></script>
 
 {{- if and $enableSearch (not .Site.Params.legacyMode) }}

@@ -3,7 +3,6 @@ title: "Right-side presentation example"
 date: 2026-12-21
 draft: true
 tags: ["hugo", "example", "presentation"]
-viewMode: media
 centerHeader: true
 ---
 

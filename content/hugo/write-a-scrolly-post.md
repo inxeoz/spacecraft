@@ -3,7 +3,6 @@ title: "Write a scrollytelling post in Hugo"
 date: 2026-12-21
 draft: true
 tags: ["hugo", "writing"]
-viewMode: media
 ---
 
 This page shows the four steps I use to write a scrollytelling post. Each step has one short clip or image.

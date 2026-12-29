@@ -5,7 +5,6 @@ draft: true
 tags: ["comic", "humor", "programming", "work"]
 categories: ["Life"]
 show-title: false
-viewMode: media
 ---
 
 <style>

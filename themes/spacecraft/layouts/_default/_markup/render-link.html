@@ -1,6 +1,6 @@
 {{- $u := urls.Parse .Destination -}}
-{{- $isExternal := and $u.IsAbs (ne $u.Host (urls.Parse site.BaseURL).Host) -}}
 {{- $scheme := lower $u.Scheme -}}
+{{- $isExternal := and (or (eq $scheme "http") (eq $scheme "https")) (ne $u.Host (urls.Parse site.BaseURL).Host) -}}
 {{- $allowed := or (eq $scheme "") (eq $scheme "http") (eq $scheme "https") (eq $scheme "mailto") (eq $scheme "tel") -}}
 {{- $href := "#" -}}
 {{- if $allowed }}{{ $href = .Destination | safeURL }}{{ end -}}

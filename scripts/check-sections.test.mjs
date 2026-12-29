@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { isDraft, parseMainSections, publishedSections } from './check-sections.mjs';
+import { isDraft, parseMainSections, publishedSections, staleMainSections } from './check-sections.mjs';
 
 test('parses quoted mainSections from hugo.toml', () => {
   const sections = parseMainSections('[params]\n  mainSections = ["page", "ai", "cloudflare"]\n');
@@ -26,6 +26,16 @@ test('publishedSections reports only folders with non-draft markdown', () => {
     writeFileSync(join(root, 'drafted', 'b.md'), '---\ndraft: true\n---\n# hidden\n');
     writeFileSync(join(root, '_ignored', 'c.md'), '# ignored\n');
     assert.deepEqual(publishedSections(root), ['published']);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('staleMainSections reports entries with no content folder', () => {
+  const root = mkdtempSync(join(tmpdir(), 'check-sections-test-'));
+  try {
+    mkdirSync(join(root, 'ai'));
+    assert.deepEqual(staleMainSections(['page', 'ai', 'posts', '_hidden'], root), ['posts', '_hidden']);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

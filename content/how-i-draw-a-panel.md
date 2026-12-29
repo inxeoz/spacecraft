@@ -4,7 +4,6 @@ date: 2026-12-21
 draft: true
 tags: ["comic", "drawing", "process"]
 categories: ["Life"]
-viewMode: media
 ---
 
 I draw the standup comic one panel at a time. This page shows the four passes I use.

@@ -8,7 +8,7 @@
   {{ $schemaType = "WebSite" }}
 {{ else if .IsPage }}
   {{ $schemaType = "BlogPosting" }}
-{{ else if or .IsSection .IsNode }}
+{{ else if or .IsSection (not .IsPage) }}
   {{ $schemaType = "CollectionPage" }}
 {{ end }}
 

@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -18,6 +20,7 @@ import {
   extractMermaidBlocks,
   walkDir as walkMermaidContent,
 } from '../themes/spacecraft/scripts/render-mermaid-cache.mjs';
+import { renderColorSchemes } from '../themes/spacecraft/scripts/render-color-schemes.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -59,4 +62,41 @@ test('Mermaid manifest regeneration is deterministic and timestamp-free', () => 
   const second = regeneratedMermaidManifest();
   assert.equal(first, second, 'two regenerations must produce identical bytes');
   assert.ok(!first.includes('generated_at'), 'no wall-clock stamp in the committed manifest');
+});
+
+test('committed KaTeX cache matches regenerated cache', () => {
+  assert.equal(regeneratedKatexCache(), readFileSync(join(ROOT, 'data/katex-cache.json'), 'utf8'));
+});
+
+test('committed Mermaid manifest matches regenerated manifest', () => {
+  assert.equal(regeneratedMermaidManifest(), readFileSync(join(ROOT, 'data/mermaid-manifest.json'), 'utf8'));
+});
+
+test('committed color-schemes.css matches color-schemes.yaml', () => {
+  assert.equal(renderColorSchemes().css, readFileSync(join(ROOT, 'themes/spacecraft/assets/css/color-schemes.css'), 'utf8'));
+});
+
+test('every Mermaid manifest entry has an SVG in static/mermaid-cache', () => {
+  const manifest = JSON.parse(readFileSync(join(ROOT, 'data/mermaid-manifest.json'), 'utf8'));
+  for (const file of Object.values(manifest.diagrams)) {
+    assert.ok(readFileSync(join(ROOT, 'static/mermaid-cache', file), 'utf8').length > 0, `${file} must exist`);
+  }
+});
+
+test('hugo --minify builds the site', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'spacecraft-build-'));
+  try {
+    const result = spawnSync('hugo', ['--minify', '--destination', dir, '--cacheDir', join(dir, 'cache')], {
+      cwd: ROOT,
+      encoding: 'utf8',
+      timeout: Number(process.env.HUGO_BUILD_TIMEOUT_MS) || 30000
+    });
+    const diag = [result.error && result.error.message, `status=${result.status}`, result.signal && `signal=${result.signal}`, result.stderr, result.stdout]
+      .filter(Boolean).join('\n');
+    assert.equal(result.status, 0, diag);
+    assert.ok(existsSync(join(dir, 'index.html')), 'hugo must emit index.html');
+    assert.ok(existsSync(join(dir, 'index.json')), 'hugo must emit index.json');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

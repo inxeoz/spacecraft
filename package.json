@@ -3,10 +3,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "setup": "npm --prefix themes/spacecraft install",
-    "dev": "npm ci --prefix themes/spacecraft && node themes/spacecraft/scripts/render-mermaid-cache.mjs && node themes/spacecraft/scripts/render-katex-cache.mjs && node themes/spacecraft/scripts/render-color-schemes.mjs && hugo server",
-    "build:diagrams": "npm ci --prefix themes/spacecraft && node themes/spacecraft/scripts/render-mermaid-cache.mjs && node themes/spacecraft/scripts/render-katex-cache.mjs && node themes/spacecraft/scripts/render-color-schemes.mjs",
-    "build": "npm ci --prefix themes/spacecraft && node themes/spacecraft/scripts/render-mermaid-cache.mjs && node themes/spacecraft/scripts/render-katex-cache.mjs && node themes/spacecraft/scripts/render-color-schemes.mjs && hugo --minify",
-    "test": "node scripts/check-test-ids.cjs && node scripts/check-sections.mjs && node scripts/check-beats.mjs && node --test scripts/*.test.mjs themes/spacecraft/scripts/*.test.mjs"
+    "deps": "npm ci --prefix themes/spacecraft",
+    "setup": "npm run deps",
+    "dev": "npm run deps && node themes/spacecraft/scripts/render-mermaid-cache.mjs && node themes/spacecraft/scripts/render-katex-cache.mjs && node themes/spacecraft/scripts/render-color-schemes.mjs && hugo server",
+    "build:diagrams": "npm run deps && node themes/spacecraft/scripts/render-mermaid-cache.mjs && node themes/spacecraft/scripts/render-katex-cache.mjs && node themes/spacecraft/scripts/render-color-schemes.mjs",
+    "build": "npm run deps && node themes/spacecraft/scripts/render-mermaid-cache.mjs && node themes/spacecraft/scripts/render-katex-cache.mjs && node themes/spacecraft/scripts/render-color-schemes.mjs && hugo --minify",
+    "test": "npm run deps && node scripts/check-test-ids.cjs && node scripts/check-sections.mjs && node scripts/check-beats.mjs && node --test scripts/*.test.mjs themes/spacecraft/scripts/*.test.mjs"
   }
 }

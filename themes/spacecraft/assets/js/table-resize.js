@@ -31,6 +31,7 @@ function initTableResize() {
     wrapper.classList.add('has-col-resize');
 
     var colgroup = null;
+    var colHandles = [];
 
     function measureColWidths() {
       var widths = [];
@@ -89,11 +90,19 @@ function initTableResize() {
         handle.setAttribute('role', 'separator');
         handle.setAttribute('aria-orientation', 'vertical');
         handle.setAttribute('aria-label', 'Resize column. Use left and right arrow keys.');
+        handle.setAttribute('aria-valuemin', '0');
+        handle.setAttribute('aria-valuenow', '0');
+        handle.setAttribute('aria-valuemax', '0');
         handle.setAttribute('data-testid', 'table-col-resizer');
         handle.tabIndex = 0;
         cell.appendChild(handle);
 
-        var startX, startWidths, lastX, rafId, dragging;
+        var startX, startWidths, lastX, rafId, dragging, keyStartWidths = null;
+
+        function syncColAria(now, max) {
+          handle.setAttribute('aria-valuenow', String(Math.round(now)));
+          handle.setAttribute('aria-valuemax', String(Math.round(max)));
+        }
 
         function applyResize(x) {
           var pair = clampPair(startWidths[idx] + (x - startX), startWidths[idx + 1] - (x - startX));
@@ -101,6 +110,7 @@ function initTableResize() {
           widths[idx] = pair[0];
           widths[idx + 1] = pair[1];
           applyColWidths(widths);
+          syncColAria(pair[0], pair[0] + pair[1]);
         }
 
         function onMove(e) {
@@ -129,9 +139,17 @@ function onPointerUp(e) {
 
         function onKeyDown(e) {
           if (e.key === 'Escape') {
-            if (!dragging) return;
-            applyColWidths(startWidths);
-            onUp(true);
+            if (dragging) {
+              applyColWidths(startWidths);
+              syncColAria(startWidths[idx], startWidths[idx] + startWidths[idx + 1]);
+              onUp(true);
+              return;
+            }
+            if (keyStartWidths) {
+              applyColWidths(keyStartWidths);
+              syncColAria(keyStartWidths[idx], keyStartWidths[idx] + keyStartWidths[idx + 1]);
+              keyStartWidths = null;
+            }
             return;
           }
           var step = e.shiftKey ? COL_FAST_STEP_PX : COL_STEP_PX;
@@ -140,14 +158,17 @@ function onPointerUp(e) {
           e.preventDefault();
           lockLayout();
           var widths = measureColWidths();
+          if (!dragging && !keyStartWidths) keyStartWidths = widths.slice();
           var pair = clampPair(widths[idx] + dir, widths[idx + 1] - dir);
           widths[idx] = pair[0];
           widths[idx + 1] = pair[1];
           applyColWidths(widths);
+          syncColAria(pair[0], pair[0] + pair[1]);
         }
 
         function onDown(e) {
           if (e.button !== 0) return;
+          keyStartWidths = null;
           lockLayout();
           startX = e.clientX;
           startWidths = measureColWidths();
@@ -166,8 +187,20 @@ function onPointerUp(e) {
 
         handle.addEventListener('pointerdown', onDown);
         handle.addEventListener('keydown', onKeyDown);
+        handle.addEventListener('blur', function() { keyStartWidths = null; });
+        colHandles.push(handle);
       })(i);
     }
+
+    function syncAllColAria() {
+      var widths = measureColWidths();
+      for (var j = 0; j < colHandles.length; j++) {
+        colHandles[j].setAttribute('aria-valuenow', String(Math.round(widths[j])));
+        colHandles[j].setAttribute('aria-valuemax', String(Math.round(widths[j] + widths[j + 1])));
+      }
+    }
+    syncAllColAria();
+    positioners.push(syncAllColAria);
 
     // Row-height handle: an invisible strip on the table's own bottom
     // edge, spanning the full table width so wide (scrolled) tables
@@ -177,9 +210,17 @@ function onPointerUp(e) {
     rowHandle.setAttribute('role', 'separator');
     rowHandle.setAttribute('aria-orientation', 'horizontal');
     rowHandle.setAttribute('aria-label', 'Adjust row height. Use up and down arrow keys.');
+    rowHandle.setAttribute('aria-valuemin', '0');
+    rowHandle.setAttribute('aria-valuemax', String(MAX_ROW_PAD_PX));
+    rowHandle.setAttribute('aria-valuenow', '0');
     rowHandle.setAttribute('data-testid', 'table-row-resizer');
     rowHandle.tabIndex = 0;
     wrapper.appendChild(rowHandle);
+
+    function syncRowAria(pad) {
+      rowHandle.setAttribute('aria-valuenow', String(Math.round(pad)));
+    }
+    syncRowAria(0);
 
     function positionRowHandle() {
       rowHandle.style.width = Math.round(table.getBoundingClientRect().width) + 'px';
@@ -187,17 +228,14 @@ function onPointerUp(e) {
     }
     positionRowHandle();
     positioners.push(positionRowHandle);
-    if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(function() {
-        positioners.forEach(function(fn) { fn(); });
-      });
-    }
 
-    var rowStartY, rowStartPad, rowLastY, rowRafId, rowDragging;
+    var rowStartY, rowStartPad, rowLastY, rowRafId, rowDragging, rowKeyStartPad = null;
+    var rowPad = 0;
 
     function applyRowPad(y) {
-      var pad = Math.max(0, Math.min(MAX_ROW_PAD_PX, Math.round(rowStartPad + (y - rowStartY))));
-      wrapper.style.setProperty('--table-row-extra', pad + 'px');
+      rowPad = Math.max(0, Math.min(MAX_ROW_PAD_PX, Math.round(rowStartPad + (y - rowStartY))));
+      wrapper.style.setProperty('--table-row-extra', rowPad + 'px');
+      syncRowAria(rowPad);
     }
 
     function rowOnMove(e) {
@@ -226,23 +264,37 @@ function rowOnPointerUp(e) {
 
     function rowOnKeyDown(e) {
       if (e.key === 'Escape') {
-        if (!rowDragging) return;
-        wrapper.style.setProperty('--table-row-extra', rowStartPad + 'px');
-        rowOnUp(true);
+        if (rowDragging) {
+          rowPad = rowStartPad;
+          wrapper.style.setProperty('--table-row-extra', rowPad + 'px');
+          syncRowAria(rowPad);
+          rowOnUp(true);
+          return;
+        }
+        if (rowKeyStartPad !== null) {
+          rowPad = rowKeyStartPad;
+          wrapper.style.setProperty('--table-row-extra', rowPad + 'px');
+          syncRowAria(rowPad);
+          rowKeyStartPad = null;
+        }
         return;
       }
       var step = e.shiftKey ? ROW_FAST_STEP_PX : ROW_STEP_PX;
       var dir = e.key === 'ArrowDown' ? step : (e.key === 'ArrowUp' ? -step : 0);
       if (!dir) return;
       e.preventDefault();
-      var cur = parseFloat(getComputedStyle(wrapper).getPropertyValue('--table-row-extra')) || 0;
-      wrapper.style.setProperty('--table-row-extra', Math.max(0, Math.min(MAX_ROW_PAD_PX, Math.round(cur + dir))) + 'px');
+      if (!rowDragging && rowKeyStartPad === null) rowKeyStartPad = rowPad;
+      rowPad = Math.max(0, Math.min(MAX_ROW_PAD_PX, Math.round(rowPad + dir)));
+      wrapper.style.setProperty('--table-row-extra', rowPad + 'px');
+      syncRowAria(rowPad);
     }
 
     function rowOnDown(e) {
       if (e.button !== 0) return;
+      rowKeyStartPad = null;
       rowStartY = e.clientY;
       rowStartPad = parseFloat(getComputedStyle(wrapper).getPropertyValue('--table-row-extra')) || 0;
+      rowPad = rowStartPad;
       rowLastY = undefined;
       rowDragging = true;
       document.body.classList.add('table-row-resize-active');
@@ -258,7 +310,14 @@ function rowOnPointerUp(e) {
 
     rowHandle.addEventListener('pointerdown', rowOnDown);
     rowHandle.addEventListener('keydown', rowOnKeyDown);
+    rowHandle.addEventListener('blur', function() { rowKeyStartPad = null; });
   });
+
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(function() {
+      positioners.forEach(function(fn) { fn(); });
+    });
+  }
 
   onResize(function() {
     positioners.forEach(function(fn) { fn(); });

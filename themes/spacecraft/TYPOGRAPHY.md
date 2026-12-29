@@ -1,4 +1,4 @@
-# Typography Specification - Spaceboy Theme
+# Typography Specification - Spacecraft Theme
 
 ## Font Stack
 
@@ -23,7 +23,7 @@ Front-matter `font:` parameter supports:
 ### Base & Body Text
 | Element | Size | Weight | Line Height | Letter Spacing |
 |---------|------|--------|-------------|---|
-| Body/Base | 1rem (16px) | 300 (light) | 1.8 | normal |
+| Body/Base | clamp(0.75rem, 2.5vw, 1rem) | 300 (light) | 1.8 | normal |
 | Navigation | 0.9rem | 400 (normal) | 1.6 | normal |
 | Footer | 0.85rem | 300 (light) | 1.7 | normal |
 
@@ -105,7 +105,7 @@ Three letter-spacing levels for differentiation:
 |-------|-------|-------|
 | **Tight** | -0.02em | All headers (H1–H6), site title, post title, card titles |
 | **Normal** | 0em | Body text, code, navigation, meta |
-| **Wide** | 0.02em | Reserved for future emphasis (not currently used) |
+| **Wide** | 0.02em | Uppercase labels, years, and dates |
 
 ---
 
@@ -133,27 +133,23 @@ Font weight + size differentiation works with color variables:
 ## Responsive Adjustments
 
 ### Mobile (max-width: 640px)
-- Post title: `1.5rem` → `1.5rem` (maintained)
-- Post link: `1.25rem` → `1.05rem`
-- Content font: `1rem` → `1rem` (maintained for readability)
-- H2: `1.5rem` → `1.18rem`
-- H3: `1.25rem` → `1.05rem`
+- Body: `0.875rem`
+- Post title: `1.5rem`
+- Post link: `1.15rem`
 
 ### Small Mobile (max-width: 420px)
-- Body: `1rem` → `0.9375rem`
-- Post content: `1rem` → `0.95rem`
-- Site title: `1.65rem` → `1.2rem`
-- H1: `1.85rem` → `1.28rem`
-- H2: `1.6rem` → `1.18rem`
-- H3: `1.4rem` → `1.05rem`
-- Line height: `1.8` → `1.6`
+- Body: `0.8125rem`, line height `1.6`
+- Post content: `0.85rem`, line height `1.7`
+- Post title: `1.25rem`
+- Post link: `0.98rem`
+- Site title: `1.2rem`
+- Taxonomy title: `1.3rem`
 
 ### Extra Small (max-width: 320px)
-- Body: `1rem` → `0.8125rem`
-- Post content: `1rem` → `0.9rem`
-- Site title: `1.65rem` → `1.05rem`
-- Post title: `2.25rem` → `1.1rem`
-- Line height: `1.8` → `1.55`
+- Body: `0.75rem`, line height `1.55`
+- Post content: `0.8rem`, line height `1.6`
+- Site title: `1.05rem`
+- Post title: `1.1rem`
 
 ### Large Screens (min-width: 1600px)
 - All typography maintained at base sizes
@@ -191,7 +187,7 @@ Font weight + size differentiation works with color variables:
     --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
     
     --line-height-body: 1.8;
-    --font-size-base: 1rem;
+    --font-size-base: clamp(0.75rem, 2.5vw, 1rem);
     
     --font-weight-light: 300;
     --font-weight-normal: 400;
@@ -212,7 +208,7 @@ Font weight + size differentiation works with color variables:
 ### Atkinson Hyperlegible
 - **Readability**: Designed for low-vision readers — unambiguous letterforms, larger counters, distinct glyph shapes
 - **Performance**: Loaded from Google Fonts with `display=swap` to avoid invisible-text flash; preconnect hints in `<head>`
-- **Weight availability**: Regular (400) and Bold (700) only — light (300), medium (500), and semibold (600) fall back to closest available weight
+- **Weight availability**: Normal (400) and Bold (700), plus italic (400) and bold italic (700); light (300), medium (500), and semibold (600) fall back to closest available weight
 
 ### JetBrains Mono (code blocks)
 - **Self-hosted**: woff2 files in `assets/fonts/`, preloaded in `<head>`
@@ -228,14 +224,14 @@ Font weight + size differentiation works with color variables:
 ### Maintenance
 - All font rules use CSS variables for global updates
 - Responsive breakpoints at 640px, 420px, 320px, 1600px+
-- Letter spacing variables reserved for future expandability
+- Wide letter spacing is used on uppercase labels, years, and dates
 
 ---
 
 ## Testing Checklist
 
 - [ ] Headers render bold, distinct from body
-- [ ] Body text 1rem is readable at arm's length on laptop
+- [ ] Body text up to 1rem is readable at arm's length on laptop
 - [ ] Code blocks stand out via mono face + background
 - [ ] Lists have clear spacing between items
 - [ ] Blockquotes visually distinct via indent + border + weight

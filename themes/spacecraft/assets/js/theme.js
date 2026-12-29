@@ -39,25 +39,38 @@
     root.setAttribute('data-theme', next);
     var meta = document.querySelector('meta[name="color-scheme"]');
     if (meta) meta.content = next;
+    updateThemeIcons();
   }
 
+  var systemDark = null;
+  function followSystem(e) {
+    setTheme(e.matches ? 'dark' : 'light');
+  }
   if (!safeGet('theme')) {
-    var systemDark = window.matchMedia('(prefers-color-scheme: dark)');
-    function followSystem(e) {
-      setTheme(e.matches ? 'dark' : 'light');
-    }
+    systemDark = window.matchMedia('(prefers-color-scheme: dark)');
     systemDark.addEventListener('change', followSystem);
   }
 
   function updateThemeIcons() {
-    swapIcons('theme-toggle', '.moon-icon', '.sun-icon', root.getAttribute('data-theme') === 'dark');
+    var isDark = root.getAttribute('data-theme') === 'dark';
+    var btn = document.getElementById('theme-toggle');
+    if (btn) {
+      btn.setAttribute('aria-pressed', String(isDark));
+      var label = isDark ? 'Switch to light theme' : 'Switch to dark theme';
+      btn.setAttribute('aria-label', label);
+      btn.title = label;
+    }
+    swapIcons('theme-toggle', '.moon-icon', '.sun-icon', isDark);
   }
 
-  var LAYOUT_MODES = [
-    { id: 'clean', label: 'Clean grid', icon: '.clean-grid-icon' },
-    { id: 'grid', label: 'Grid', icon: '.grid-icon' },
-    { id: 'list', label: 'Row list', icon: '.list-icon' }
-  ];
+  var LAYOUT_DETAILS = {
+    clean: { label: 'Clean grid', icon: '.clean-grid-icon' },
+    grid: { label: 'Grid', icon: '.grid-icon' },
+    list: { label: 'Row list', icon: '.list-icon' }
+  };
+  var LAYOUT_MODES = (S.catalogLayouts || [])
+    .map(function(id) { return Object.assign({ id: id }, LAYOUT_DETAILS[id]); })
+    .filter(function(mode) { return mode.label; });
 
   function getCatalogLayout() {
     var mode = root.getAttribute('data-catalog-layout');
@@ -85,7 +98,10 @@
     var btn = document.getElementById('toc-toggle');
     if (!btn) return;
     var hidden = root.classList.contains('toc-hidden');
+    var label = hidden ? 'Open table of contents' : 'Hide table of contents';
     btn.setAttribute('aria-pressed', String(!hidden));
+    btn.setAttribute('aria-label', label);
+    btn.title = label;
     swapIcons('toc-toggle', '.toc-show-icon', '.toc-hide-icon', !hidden);
   }
 
@@ -93,6 +109,10 @@
   window.updateTocIcons = updateTocIcons;
 
   window.toggleTheme = function() {
+    if (systemDark) {
+      systemDark.removeEventListener('change', followSystem);
+      systemDark = null;
+    }
     setTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
     safeSet('theme', root.getAttribute('data-theme'));
     updateThemeIcons();
@@ -155,5 +175,21 @@
     });
   }
 
-  document.addEventListener('DOMContentLoaded', initHeaderScroll);
+  function initBackLink() {
+    var backBtn = document.querySelector('.back-btn');
+    if (!backBtn) return;
+    backBtn.addEventListener('click', function(e) {
+      var ref;
+      try { ref = new URL(document.referrer); } catch (_err) { return; }
+      if (history.length > 1 && ref.origin === window.location.origin) {
+        e.preventDefault();
+        history.back();
+      }
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    initHeaderScroll();
+    initBackLink();
+  });
 })();

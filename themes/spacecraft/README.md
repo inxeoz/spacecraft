@@ -9,7 +9,7 @@ syntax highlighting, pre-rendered Mermaid diagrams, and pre-rendered KaTeX math.
 theme = "spacecraft"
 
 [params]
-  mainSections = ["posts"]
+  mainSections = ["page", "posts", "notes"]
 
   [[params.nav]]
     name = "Home"
@@ -19,13 +19,16 @@ theme = "spacecraft"
     link = "/about"
 ```
 
+List every content folder with published pages in `mainSections`, plus `page`
+for top-level `content/<name>/index.md` pages.
+
 ## Configuration
 
 ```toml
 [params]
-  mainSections = ["posts"]
+  mainSections = ["page", "posts", "notes"]
   enableCopyCode = true
-  lazyImage = true
+  lazyImage = true   # native loading="lazy" on content images
   favicon = "/favicon.ico"
   enableSearch = true
   enableCDNFallback = true
@@ -75,7 +78,7 @@ theme = "spacecraft"
   # KaTeX (CDN or local)
   # katexCSS = "/vendor/katex/katex.min.css"
   # katexCSSLocal = "/vendor/katex/katex.min.css"
-  # katexCSSCDN = "https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.css"
+  # katexCSSCDN = "https://cdn.jsdelivr.net/npm/katex@0.16.47/dist/katex.min.css"
 ```
 
 ## Content
@@ -145,20 +148,6 @@ Set `viewMode` in frontmatter to change the post layout:
 - **`poem`** — Centered narrow text, large line height, no meta/footer
 - **`minimal`** — Wide content, no footer, auto-noindex
 
-### Gallery Page
-
-```yaml
----
-title: "Photo Album"
-date: 2024-01-01
-type: gallery # removed - gallery feature deleted
-album: "/images/cover.jpg"
-gallery:
-  - url: "/images/photo1.jpg"
-    name: "Caption"
----
-```
-
 ## Shortcodes
 
 | Shortcode | Usage | Description |
@@ -168,8 +157,8 @@ gallery:
 | `tip` | `{{</* tip */>}}...{{</* /tip */>}}` | Tip callout box |
 | `note` | `{{</* note */>}}...{{</* /note */>}}` | Note callout box |
 | `info` | `{{</* info */>}}...{{</* /info */>}}` | Info callout box |
-| `details` | `{{</* details "Title" */>}}...{{</* /details */>}}` | Collapsible `<details>` section |
-| `spoiler` | `{{</* spoiler */>}}...{{</* /spoiler */>}}` | Spoiler (click to reveal) |
+| `details` | `{{</* details "Title" */>}}...{{</* /details */>}}` | Collapsible `<details>` section (`data-testid="post-details"`) |
+| `spoiler` | `{{</* spoiler */>}}...{{</* /spoiler */>}}` | Spoiler (`data-testid="spoiler-details"`) |
 | `epigraph` | `{{</* epigraph author="Name" source="Book" */>}}...{{</* /epigraph */>}}` | Blockquote with attribution |
 | `poem` | `{{</* poem title="Title" */>}}...{{</* /poem */>}}` | Styled poem block |
 | `chapter` | `{{</* chapter number="1" */>}}Chapter Title{{</* /chapter */>}}` | Chapter heading with number |
@@ -209,7 +198,7 @@ graph TD;
 ### Build setup
 
 ```bash
-cd themes/spacecraft && npm install   # installs @mermaid-js/mermaid-cli
+npm ci --prefix themes/spacecraft   # installs @mermaid-js/mermaid-cli
 node scripts/render-mermaid-cache.mjs  # renders SVGs into site/static/mermaid-cache/
 ```
 
@@ -359,7 +348,9 @@ The theme requires Hugo **0.132+** (for goldmark passthrough extension and `rend
 
 **Important for templates:** read `data/katex-cache.json` with `readFile` and
 `unmarshal`. `site.Data` was removed in newer Hugo, and `hugo.Data` is absent from
-older Hugo (e.g. Cloudflare Pages ships 0.147).## Security Note
+older Hugo (e.g. Cloudflare Pages ships 0.147).
+
+## Security Note
 
 Several params accept raw HTML via `safeHTML`: `postHeaderContent`,
 `postFooterContent`, `postAds`, `extraHead`, `extraBody`, `customHead`,

@@ -31,6 +31,12 @@ export function isDraft(markdown) {
   return /^\s*draft\s*[:=]\s*true\b/im.test(fm[1]);
 }
 
+const TOP_LEVEL_PAGE_SECTION = 'page';
+
+function isContentDirectory(entry) {
+  return entry.isDirectory() && !entry.name.startsWith('.') && !entry.name.startsWith('_');
+}
+
 function* walkMarkdown(dir) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (entry.name.startsWith('.') || entry.name.startsWith('_')) continue;
@@ -43,7 +49,7 @@ function* walkMarkdown(dir) {
 export function publishedSections(contentDir) {
   const sections = [];
   for (const entry of readdirSync(contentDir, { withFileTypes: true })) {
-    if (!entry.isDirectory() || entry.name.startsWith('.') || entry.name.startsWith('_')) continue;
+    if (!isContentDirectory(entry)) continue;
     let published = false;
     for (const file of walkMarkdown(join(contentDir, entry.name))) {
       if (!isDraft(readFileSync(file, 'utf8'))) { published = true; break; }
@@ -53,15 +59,33 @@ export function publishedSections(contentDir) {
   return sections.sort();
 }
 
+export function staleMainSections(sections, contentDir) {
+  const folders = new Set(
+    readdirSync(contentDir, { withFileTypes: true })
+      .filter(isContentDirectory)
+      .map(entry => entry.name)
+  );
+  return sections.filter(name => name !== TOP_LEVEL_PAGE_SECTION && !folders.has(name));
+}
+
 export function main() {
-  const configured = new Set(parseMainSections(readFileSync(HUGO_CONFIG, 'utf8')));
+  const configuredList = parseMainSections(readFileSync(HUGO_CONFIG, 'utf8'));
+  const configured = new Set(configuredList);
   const published = publishedSections(CONTENT_DIR);
   const missing = published.filter(name => !configured.has(name));
+  const stale = staleMainSections(configuredList, CONTENT_DIR);
 
-  if (missing.length) {
-    process.stderr.write(
-      `[check-sections] ERROR: published content section(s) missing from mainSections in hugo.toml: ${missing.join(', ')}\n`
-    );
+  if (missing.length || stale.length) {
+    if (missing.length) {
+      process.stderr.write(
+        `[check-sections] ERROR: published content section(s) missing from mainSections in hugo.toml: ${missing.join(', ')}\n`
+      );
+    }
+    if (stale.length) {
+      process.stderr.write(
+        `[check-sections] ERROR: mainSections entries with no content folder in hugo.toml: ${stale.join(', ')}\n`
+      );
+    }
     return 1;
   }
   process.stdout.write(

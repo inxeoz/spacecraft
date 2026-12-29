@@ -1,4 +1,4 @@
-# KaTeX Support in Spaceboy Theme
+# KaTeX Support in Spacecraft Theme
 
 ## Overview
 
@@ -53,7 +53,7 @@ This rebuilds `data/katex-cache.json`. Commit the updated file.
 
 ```toml
 [params]
-  katexCSSCDN = "https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.css"
+  katexCSSCDN = "https://cdn.jsdelivr.net/npm/katex@0.16.47/dist/katex.min.css"
 ```
 
 Default loads from jsDelivr. Set a local path via `katexCSSLocal` (place the file at `static/vendor/katex/katex.min.css`). No KaTeX JS is ever loaded.

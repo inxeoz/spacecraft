@@ -7,7 +7,10 @@
   <meta name="HandheldFriendly" content="True" />
   <meta name="MobileOptimized" content="320" />
   <meta name="color-scheme" content="light dark" />
-  <script>try{var __t=sessionStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',__t);document.querySelector('meta[name="color-scheme"]').content=__t;var __l=sessionStorage.getItem('layout');document.documentElement.setAttribute('data-catalog-layout',(__l==='clean'||__l==='grid'||__l==='list')?__l:'{{ .Site.Params.defaultCatalogLayout | default "grid" }}');if(sessionStorage.getItem('toc')==='hide')document.documentElement.classList.add('toc-hidden')}catch(e){}</script>
+  {{- $catalogLayouts := .Site.Params.catalogLayouts | default (slice "clean" "grid" "list") -}}
+  {{- $defaultLayout := .Site.Params.defaultCatalogLayout | default "clean" -}}
+  {{- if not (in $catalogLayouts $defaultLayout) -}}{{- $defaultLayout = index $catalogLayouts 0 -}}{{- end -}}
+  <script>try{var __t=sessionStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',__t);document.querySelector('meta[name="color-scheme"]').content=__t;var __l=sessionStorage.getItem('layout');document.documentElement.setAttribute('data-catalog-layout',({{ $catalogLayouts | jsonify | safeJS }}.includes(__l))?__l:{{ $defaultLayout | jsonify | safeJS }});if(sessionStorage.getItem('toc')==='hide')document.documentElement.classList.add('toc-hidden')}catch(e){}</script>
   <meta name="author" content="{{ .Site.Params.author.name }}" />
   <meta property="og:url" content="{{ .Permalink }}" />
   <link rel="canonical" href="{{ .Permalink }}" />
@@ -65,7 +68,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   {{- end }}
   {{ $katexCSSLocal := default .Site.Params.katexCSSLocal .Site.Params.katexCSS }}
-  {{ $katexCSSCDN := default "https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.css" .Site.Params.katexCSSCDN }}
+  {{ $katexCSSCDN := default "https://cdn.jsdelivr.net/npm/katex@0.16.47/dist/katex.min.css" .Site.Params.katexCSSCDN }}
   {{ if $needsKaTeX }}
   {{ $katexCSSFinal := $katexCSSCDN }}
   {{ if and $enableCDNFallback $katexCSSLocal (ne $katexCSSLocal $katexCSSCDN) }}

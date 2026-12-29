@@ -10,7 +10,7 @@ Content lives in `content/`; all theming lives in `themes/spacecraft/`. The site
 ```bash
 # First time / after cloning
 git clone <repo>
-cd themes/spacecraft && npm install
+npm ci --prefix themes/spacecraft
 
 # Development (installs deps, renders diagrams + math + colors, starts dev server)
 npm run dev
@@ -18,7 +18,7 @@ npm run dev
 # Pre-render only (mermaid SVGs, KaTeX HTML, color-schemes CSS) — run after adding diagrams, math, or palettes
 npm run build:diagrams
 
-# Checks (template test IDs, section config, node:test tests)
+# Checks (installs theme deps, template test IDs, section config, cache integrity, node:test tests)
 npm test
 
 # Production build
@@ -33,10 +33,10 @@ hugo --minify
 
 ```
 /
-├── content/                      # Markdown posts and pages
-│   ├── posts/tech/
-│   └── posts/life/
-├── .github/workflows/hugo.yml    # GitHub Pages build and deploy
+├── content/                      # Markdown posts and pages in topic folders
+│   ├── programming/
+│   ├── linux/
+│   └── ...
 ├── data/
 │   ├── katex-cache.json          # Pre-rendered KaTeX HTML (COMMITTED)
 │   └── mermaid-manifest.json     # Mermaid SVG index (COMMITTED)
@@ -78,8 +78,7 @@ Do not set `type` in front matter. Use `draft` to control visibility. A nested
 page gets its type from the first folder name. A top-level
 `content/<name>/index.md` gets the type `page` in Hugo 0.172. Keep `page` and
 the folder names in `mainSections` so both page layouts show on the home page
-and in the search index. `mainSections` currently includes `cloudflare`
-alongside `page` and the other content folders.
+and in the search index. Do not add folder names with no content folder.
 
 ### Callouts
 The `note`, `tip`, `warning`, `info`, and `danger` shortcodes all call
@@ -123,7 +122,7 @@ The theme's data directory is merged by Hugo automatically.
 
 ### Raw Markdown Output
 - Every regular page is also served as raw markdown at `<page-url>.md`
-  (e.g. `/posts/tech/bitwise-green-red-flags/.md`) alongside the rendered HTML
+  (e.g. `/programming/bitwise-green-red-flags/.md`) alongside the rendered HTML
 - Powered by Hugo's built-in `markdown` output format with `baseName = ""`
 - Enable site-wide via `[outputFormats.markdown]` + `[outputs] page = ["HTML", "markdown"]`
   in `hugo.toml` (output formats can't be defined in theme config)
@@ -145,30 +144,25 @@ All npm dependencies (`@mermaid-js/mermaid-cli`, `katex`, `yaml`) live in
 
 ```bash
 # Install / update deps (run from site root or theme dir)
-npm --prefix themes/spacecraft install
+npm ci --prefix themes/spacecraft
 
 # Or equivalently
-cd themes/spacecraft && npm install
+cd themes/spacecraft && npm ci
 ```
 
 `node_modules/` is gitignored in the theme via `themes/spacecraft/.gitignore`.
+`npm test` runs `npm run deps` (`npm ci --prefix themes/spacecraft`) so theme deps match the lockfile.
 
 ## Deployment
 
-### GitHub Pages (CI/CD)
-`.github/workflows/hugo.yml` handles everything:
-1. Check out the repo, then set up Node 20 and Hugo 0.162.0
-2. `npm ci --prefix themes/spacecraft` — installs deps
-3. Render mermaid SVGs, KaTeX HTML, and color-schemes CSS
-4. `npm test` — template test IDs, section config, node:test tests
-5. `hugo --minify` — builds and uploads the Pages artifact, then deploys it
+Cloudflare Pages is the active deployment target. `.github/` is gitignored;
+there is no GitHub Actions workflow or automated push gate.
 
-Hugo version: **0.162.0** (set in workflow env).
-
-### Cloudflare Pages
 Build command: `npm run build` (set in Cloudflare dashboard).
 Build output: `public`.
 Node version: 20+.
+Hugo version: local builds use **0.172.4**. Cloudflare Pages provides its own
+Hugo version. The theme requires Hugo 0.132+ and works on 0.147.7+.
 
 Since `static/mermaid-cache/` and `data/katex-cache.json` are committed,
 a plain `hugo` build also works without the pre-render scripts.
@@ -177,8 +171,8 @@ a plain `hugo` build also works without the pre-render scripts.
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `can't evaluate field Data in type interface {}` | `hugo.Data` used — requires 0.156+ | Use `site.Data` instead |
+| `can't evaluate field Data in type interface {}` | `site.Data` or `hugo.Data` used | Use `readFile` and `unmarshal` instead |
 | Mermaid blocks show raw code | SVGs not in `static/mermaid-cache/` | Run `npm run build:diagrams` and commit |
 | KaTeX shows `<code>` fallback | Expression not in `data/katex-cache.json` | Run `npm run build:diagrams` and commit |
-| `mmdc not found` | Theme deps not installed | `npm --prefix themes/spacecraft install` |
+| `mmdc not found` | Theme deps not installed | `npm ci --prefix themes/spacecraft` |
 | Theme not loading | `theme` in hugo.toml does not match the folder in `themes/` | Set `theme = "spacecraft"` |

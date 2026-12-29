@@ -1,9 +1,8 @@
 ---
-draft : true
+title: "`cwdsync` — Setup Guide"
+date: 2026-12-21
+draft: true
 ---
-
-
-# `cwdsync` — Setup Guide
 
 A pty wrapper that logs your shell session, plus a small shadow of Omarchy's cwd helper so new terminals open in the right directory even though the logging wrapper sits between the terminal and the shell.
 

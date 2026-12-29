@@ -2462,7 +2462,7 @@ Go through the steps in order. Each one unlocks the next.
 - <a href="https://www.youtube.com/watch?v=aircAruvnKk" target="_blank">3Blue1Brown's "But what is a neural network?"</a> — the best visual intuition for gradient descent and backpropagation
 - <a href="https://github.com/karpathy/nanoGPT" target="_blank">nanoGPT</a> — Andrej Karpathy's minimal GPT implementation you can train yourself
 - <a href="https://lilianweng.github.io/posts/2023-01-27-the-transformer-family-v2/" target="_blank">Lilian Weng's "Large Language Models"</a> — comprehensive survey of architecture variants
-- For a visual guide to the attention mechanism specifically, see the dedicated <a href="/posts/tech/attention-is-all-you-need/">interactive walkthrough</a>
+- For a visual guide to the attention mechanism specifically, see the dedicated <a href="/ai/attention-is-all-you-need/">interactive walkthrough</a>
 
 <script>
 (function() {

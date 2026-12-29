@@ -122,6 +122,43 @@ function checkFile(filePath) {
   return issues;
 }
 
+function literalTestIds(content) {
+  const ids = [];
+  for (const m of content.matchAll(/data-testid="([^"]*)"/g)) {
+    const id = m[1];
+    if (id && !id.includes("{{") && !id.includes("}}")) ids.push(id);
+  }
+  return ids;
+}
+
+function branchAwareTestIds(content) {
+  const results = [];
+  let branch = "";
+  let elseCount = 0;
+  let last = 0;
+
+  const collect = (text) => {
+    for (const id of literalTestIds(text)) results.push({ branch, id });
+  };
+
+  for (const match of content.matchAll(/\{\{[\s\S]*?\}\}/g)) {
+    collect(content.slice(last, match.index));
+    const directive = match[0].replace(/^\{\{[-~]?\s*|\s*[-~]?\}\}$/g, "").trim();
+    if (/^(if|range|with)\b/.test(directive)) {
+      branch += `|${directive}`;
+    } else if (/^else\b/.test(directive)) {
+      const open = branch.lastIndexOf("|");
+      branch = (open === -1 ? "" : branch.slice(0, open)) + `|else${++elseCount}`;
+    } else if (/^end\b/.test(directive)) {
+      const open = branch.lastIndexOf("|");
+      if (open !== -1) branch = branch.slice(0, open);
+    }
+    last = match.index + match[0].length;
+  }
+  collect(content.slice(last));
+  return results;
+}
+
 function findDuplicateTestIds(dir) {
   const htmlFiles = findHtmlFiles(dir);
   const duplicates = [];
@@ -129,47 +166,32 @@ function findDuplicateTestIds(dir) {
   for (const filePath of htmlFiles) {
     const content = fs.readFileSync(filePath, "utf8");
     const relPath = getFile(filePath);
-
-    // Track the current Hugo control-flow branch. Two identical literal IDs
-    // in different branches never render on the same page, so they are fine;
-    // duplicates inside one branch are real. Checking every template this way
-    // avoids skipping the files that contain conditionals.
-    let branch = "";
-    let elseCount = 0;
     const seen = new Set();
-    let last = 0;
-
-    const collect = (text) => {
-      const regex = /data-testid="([^"]*)"/g;
-      let m;
-      while ((m = regex.exec(text)) !== null) {
-        const id = m[1];
-        if (!id || id.includes("{{") || id.includes("}}")) continue; // dynamic ID
-        const key = `${branch}\u0000${id}`;
-        if (seen.has(key)) duplicates.push({ id, file: relPath });
-        else seen.add(key);
-      }
-    };
-
-    const action = /\{\{[\s\S]*?\}\}/g;
-    let match;
-    while ((match = action.exec(content)) !== null) {
-      collect(content.slice(last, match.index));
-      const directive = match[0].replace(/^\{\{[-~]?\s*|\s*[-~]?\}\}$/g, "").trim();
-      if (/^(if|range|with)\b/.test(directive)) {
-        branch += `|${directive}`;
-      } else if (/^else\b/.test(directive)) {
-        const open = branch.lastIndexOf("|");
-        branch = (open === -1 ? "" : branch.slice(0, open)) + `|else${++elseCount}`;
-      } else if (/^end\b/.test(directive)) {
-        const open = branch.lastIndexOf("|");
-        if (open !== -1) branch = branch.slice(0, open);
-      }
-      last = action.lastIndex;
+    for (const { branch, id } of branchAwareTestIds(content)) {
+      const key = `${branch}\u0000${id}`;
+      if (seen.has(key)) duplicates.push({ id, file: relPath });
+      else seen.add(key);
     }
-    collect(content.slice(last));
   }
   return duplicates;
+}
+
+function findShortcodeTestIdCollisions(dir) {
+  const shortcodeDir = path.join(dir, "shortcodes");
+  const seen = new Map();
+  const collisions = [];
+  for (const name of fs.readdirSync(shortcodeDir)) {
+    if (!name.endsWith(".html")) continue;
+    const content = fs.readFileSync(path.join(shortcodeDir, name), "utf8");
+    const ids = new Set(
+      branchAwareTestIds(content).filter(entry => entry.branch === "").map(entry => entry.id)
+    );
+    for (const id of ids) {
+      if (seen.has(id)) collisions.push({ id, files: [seen.get(id), name] });
+      else seen.set(id, name);
+    }
+  }
+  return collisions;
 }
 
 // Main
@@ -195,6 +217,15 @@ if (duplicates.length > 0) {
   console.log(`\n  DUPLICATE test IDs (same file):`);
   for (const { id, file } of duplicates) {
     console.log(`    "${id}" in ${file}`);
+    totalIssues++;
+  }
+}
+
+const collisions = findShortcodeTestIdCollisions(LAYOUTS_DIR);
+if (collisions.length > 0) {
+  console.log(`\n  COLLIDING shortcode test IDs:`);
+  for (const { id, files } of collisions) {
+    console.log(`    "${id}" in ${files.join(", ")}`);
     totalIssues++;
   }
 }

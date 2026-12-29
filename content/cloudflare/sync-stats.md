@@ -1,8 +1,8 @@
 ---
+title: "Building a Self-Hosted Live Repo Stats Dashboard with Cloudflare Tunnel, Nginx, Google OAuth, and systemd"
+date: 2026-12-21
 draft: true
 ---
-
-# Building a Self-Hosted Live Repo Stats Dashboard with Cloudflare Tunnel, Nginx, Google OAuth, and systemd
 
 A complete walkthrough for exposing local git repository statistics to selected colleagues over the internet — no public IP, no VPS, no port forwarding, and no third-party SaaS.
 
@@ -19,9 +19,6 @@ A complete walkthrough for exposing local git repository statistics to selected 
 7. [Step 4 — Cloudflare Tunnel Setup](#step-4--cloudflare-tunnel-setup)
 8. [Step 5 — Google OAuth via Cloudflare Access](#step-5--google-oauth-via-cloudflare-access)
 9. [Step 6 — systemd Timer for Auto-Refresh](#step-6--systemd-timer-for-auto-refresh)
-10. [Verification and Testing](#verification-and-testing)
-11. [Troubleshooting](#troubleshooting)
-12. [Design Notes and Trade-offs](#design-notes-and-trade-offs)
 
 ---
 
@@ -809,3 +806,4 @@ You should see one block every 15 seconds:
 Starting Generate repo stats JSON...
 Deactivated successfully.
 Finished
+```

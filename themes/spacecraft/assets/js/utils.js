@@ -1,6 +1,6 @@
 (function() {
-  // Sticky header height used by smooth scrolling and TOC tracking.
-  var HEADER_OFFSET_PX = 90;
+  var FALLBACK_HEADER_OFFSET_PX = 90;
+  var headerOffset = FALLBACK_HEADER_OFFSET_PX;
 
   // One scroll listener and one resize listener serve every feature.
   // Callbacks run inside a single animation frame, so layout reads stay batched.
@@ -27,10 +27,24 @@
     scrollSubscribers.forEach(function(fn) { fn(y); });
   }
 
+  function setRootVar(root, name, value) {
+    if (root.style.getPropertyValue(name) !== value) root.style.setProperty(name, value);
+  }
+
+  function measureViewportMetrics() {
+    var root = document.documentElement;
+    var header = document.getElementById('site-header');
+    var height = header ? Math.round(header.getBoundingClientRect().height) : 0;
+    headerOffset = height || parseFloat(getComputedStyle(root).getPropertyValue('--header-offset-default')) || FALLBACK_HEADER_OFFSET_PX;
+    setRootVar(root, '--header-offset', headerOffset + 'px');
+    setRootVar(root, '--scrollbar-width', Math.max(0, window.innerWidth - root.clientWidth) + 'px');
+  }
+
   function flushResize() {
     resizeQueued = false;
     docHeightValid = false;
     measureDocHeight();
+    measureViewportMetrics();
     resizeSubscribers.forEach(function(fn) { fn(); });
   }
 
@@ -47,6 +61,7 @@
   }, { passive: true });
 
   measureDocHeight();
+  measureViewportMetrics();
 
   function closest(el, selector) {
     return el && el.nodeType === 1 ? el.closest(selector) : null;
@@ -59,7 +74,7 @@
     setTimeout(function() { ann.textContent = ''; }, 2000);
   }
 
-  var CHECK_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+  var CHECK_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--success-color)" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>';
 
   function copyText(text, onSuccess) {
     function fallback() {
@@ -102,7 +117,7 @@
       if (done) done();
       return;
     }
-    var offset = parseFloat(getComputedStyle(target).scrollMarginTop) || HEADER_OFFSET_PX;
+    var offset = parseFloat(getComputedStyle(target).scrollMarginTop) || headerOffset;
     var targetY = target.getBoundingClientRect().top + window.pageYOffset - offset;
     var startY = window.pageYOffset;
     var distance = targetY - startY;
@@ -145,7 +160,7 @@
   }
 
   window.__sbUtils = {
-    headerOffset: HEADER_OFFSET_PX,
+    get headerOffset() { return headerOffset; },
     closest: closest,
     announce: announce,
     copyText: copyText,
@@ -157,7 +172,7 @@
       fn(currentScrollY());
     },
     onResize: function(fn) { resizeSubscribers.push(fn); },
-    refreshMetrics: measureDocHeight,
+    refreshMetrics: function() { measureDocHeight(); measureViewportMetrics(); },
     getDocHeight: function() {
       if (!docHeightValid) measureDocHeight();
       return docHeight;

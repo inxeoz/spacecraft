@@ -876,4 +876,3 @@ fancyboxJSCDN  = "https://cdn.jsdelivr.net/npm/@fancyapps/ui@6.1/dist/fancybox/f
 ```
 
 For self-hosted assets, append `Local` to the key (e.g. `katexCSSLocal`, `fancyboxJSLocal`) pointing to a path under `static/`.
-```

@@ -34,12 +34,14 @@ theme = "spacecraft"  # one site for diary and docs; follows the OS light/dark p
   # Site metadata
   # A top-level content/<name>/index.md has type "page" in Hugo. List it here
   # so draft alone controls visibility. Folder names cover nested pages.
-  mainSections = ["page", "ai", "android", "cloudflare", "database", "docker", "frappe", "git", "hugo", "linux", "math", "networking", "posts", "programming", "python", "react-native", "redis_in_arch", "remote", "rhel", "testing", "verification", "virtualization", "web", "daily-standup-comic", "list-of-words-the-boy-who-loved", "my-anime-list", "rongo-jongo"]
+  mainSections = ["page", "ai", "android", "cloudflare", "database", "docker", "frappe", "git", "hugo", "linux", "math", "networking", "programming", "python", "react-native", "redis_in_arch", "remote", "rhel", "testing", "verification", "virtualization", "web", "daily-standup-comic", "list-of-words-the-boy-who-loved", "my-anime-list", "rongo-jongo"]
   # Thumbnails: global default (per-file can override with showThumbnailInList/Catalog)
   showThumbnailInList = true
   showThumbnailInCatalog = true
   # Catalog cards: "dynamic" packs cards by content height, "fixed" uses equal-size cards.
   catalogMode = "dynamic"
+  # Catalog layout variants, in toggle order.
+  catalogLayouts = ["clean", "grid", "list"]
   # Default catalog layout: "clean" (clean grid), "grid" (cards), or "list" (rows).
   defaultCatalogLayout = "clean"
   # Show the catalog layout toggle (clean grid, grid, row list) in the header.
@@ -54,9 +56,9 @@ theme = "spacecraft"  # one site for diary and docs; follows the OS light/dark p
   # Main content sections
 
   # KaTeX configuration (for mathematical notation)
-  # katexCSSCDN = "https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"
-  # katexJSCDN = "https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"
-  # katexAutoRenderJSCDN = "https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+  # katexCSSCDN = "https://cdn.jsdelivr.net/npm/katex@0.16.47/dist/katex.min.css"
+  # katexJSCDN = "https://cdn.jsdelivr.net/npm/katex@0.16.47/dist/katex.min.js"
+  # katexAutoRenderJSCDN = "https://cdn.jsdelivr.net/npm/katex@0.16.47/dist/contrib/auto-render.min.js"
 
   # Mermaid diagrams are pre-rendered at build time via scripts/render-mermaid-cache.mjs
 
