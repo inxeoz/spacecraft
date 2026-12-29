@@ -8,7 +8,7 @@ categories: ["Life"]
 lightbox: true
 ---
 
-![Rongo Jongo](rongo_jongo.webp)
+![Rongo Jongo](rongo_jongo.svg)
 
 
 Rongo Jongo 
