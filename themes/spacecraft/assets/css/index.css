@@ -115,10 +115,13 @@ body {
     -webkit-font-smoothing: antialiased;
     margin: 0;
     padding: 0;
-    background: var(--bg-color);
+    background-color: var(--bg-color);
+    background-image: url("../images/stipple_light.jpg");
+    background-repeat: repeat;
+    background-size: 100px 100px;
     color: var(--text-color);
     transition:
-        background 0.3s ease,
+        background-color 0.3s ease,
         color 0.3s ease;
     overflow-x: hidden;
 }
@@ -127,12 +130,20 @@ body {
     position: sticky;
     top: 0;
     z-index: 1000;
-    background: var(--bg-color);
+    background-color: var(--bg-color);
+    background-image: url("../images/stipple_light.jpg");
+    background-repeat: repeat;
+    background-size: 100px 100px;
     transition:
         transform 0.3s ease,
         box-shadow 0.3s ease;
     width: 100%;
     will-change: transform;
+}
+
+[data-theme="dark"] body,
+[data-theme="dark"] .site-header-container {
+    background-image: url("../images/stipple_dark.jpg");
 }
 
 .site-header-container.scrolled {
